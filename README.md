@@ -20,7 +20,7 @@
 
 1. 下載這個專案：
    ```bash
-   git clone <這個 repo 的網址> ~/assistant
+   git clone https://github.com/pingxi2299/personal-assistant.git ~/assistant
    ```
    > 建議不要放在「桌面」「文件」「下載」資料夾裡，macOS 會擋背景程式讀取那些地方。不過放了也沒關係，安裝程式會把要執行的東西複製到 `~/.assistant`。
 2. 用 Claude Code 打開這個資料夾，說：**幫我安裝**
