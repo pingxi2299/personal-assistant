@@ -23,19 +23,20 @@
   --c-project: #3a6fe0;
   --c-personal: #b5559a;
   --fallback-bg: #dfe6ee;
+  --bar-rest: rgba(23, 32, 44, .16);
   --f-body: "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --glass: rgba(24, 28, 38, .52); --glass-strong: rgba(28, 32, 44, .82); --glass-header: rgba(24, 28, 38, .55); --hover: rgba(255, 255, 255, .08); --glass-line: rgba(255, 255, 255, .12);
   --glass-shadow: 0 8px 28px rgba(0, 0, 0, .35); --line: rgba(255, 255, 255, .10);
   --fg: #eef1f6; --muted: #a9b2c0; --accent: #7fa6ff; --accent-ink: #0d1424; --danger: #ff6b7a; --danger-soft: rgba(255, 107, 122, .14);
-  --c-course: #4fd19c; --c-work: #ffb347; --c-project: #7fa6ff; --c-personal: #e889cb; --fallback-bg: #1b2130;
+  --c-course: #4fd19c; --c-work: #ffb347; --c-project: #7fa6ff; --c-personal: #e889cb; --fallback-bg: #1b2130; --bar-rest: rgba(255, 255, 255, .20);
   color-scheme: dark } }
 :root[data-theme="dark"] {
   --glass: rgba(24, 28, 38, .52); --glass-strong: rgba(28, 32, 44, .82); --glass-header: rgba(24, 28, 38, .55); --hover: rgba(255, 255, 255, .08); --glass-line: rgba(255, 255, 255, .12);
   --glass-shadow: 0 8px 28px rgba(0, 0, 0, .35); --line: rgba(255, 255, 255, .10);
   --fg: #eef1f6; --muted: #a9b2c0; --accent: #7fa6ff; --accent-ink: #0d1424; --danger: #ff6b7a; --danger-soft: rgba(255, 107, 122, .14);
-  --c-course: #4fd19c; --c-work: #ffb347; --c-project: #7fa6ff; --c-personal: #e889cb; --fallback-bg: #1b2130;
+  --c-course: #4fd19c; --c-work: #ffb347; --c-project: #7fa6ff; --c-personal: #e889cb; --fallback-bg: #1b2130; --bar-rest: rgba(255, 255, 255, .20);
   color-scheme: dark }
 
 body { background: var(--fallback-bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
@@ -58,7 +59,7 @@ header.glass { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .top .when small { font-size: 12px; color: var(--muted); }
 .top .when strong { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .iconbtn { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
-.tabs { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
 .tabs button { border: 0; background: transparent; padding: 7px 0; border-radius: 9px; font-size: 14px; color: var(--muted); }
 .tabs button[aria-pressed="true"] { background: var(--glass-strong); color: var(--fg); font-weight: 500; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
@@ -189,6 +190,56 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
 .look[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--glass-strong) inset; }
 .look.upload { background: var(--glass); color: var(--fg); text-shadow: none; border: 1.5px dashed var(--muted); align-items: center; justify-content: center; text-align: center; }
 @media (prefers-reduced-motion: no-preference) { .sheet { animation: up .22s ease-out; } @keyframes up { from { transform: translateY(28px); opacity: .6; } } }
+/* review (復盤) */
+.rv { padding: 14px; display: grid; gap: 12px; }
+.rv h2 { margin: 0; font-size: 15px; }
+.rv .hint { margin: 0; font-size: 12px; color: var(--muted); }
+.ranges { display: flex; gap: 6px; }
+.ranges button { border: 1px solid var(--line); background: var(--glass); border-radius: 999px; padding: 4px 12px; font-size: 13px; color: var(--muted); }
+.ranges button[aria-pressed="true"] { background: var(--glass-strong); color: var(--fg); font-weight: 500; border-color: var(--glass-line); }
+.headline { font-size: 15px; line-height: 1.6; margin: 0; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.kpi { background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; display: grid; gap: 2px; }
+.kpi .k { font-size: 12px; color: var(--muted); }
+.kpi .v { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+.kpi .v small { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.kpi .s { font-size: 12px; color: var(--muted); }
+.kpi .s.warn { color: var(--danger); }
+.chart { position: relative; }
+.chart .plot { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; align-items: end; height: 140px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(var(--line), var(--line)) 0 0 / 100% 1px no-repeat, linear-gradient(var(--line), var(--line)) 0 50% / 100% 1px no-repeat; }
+.chart .col { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding: 0 1px; border-radius: 4px; outline-offset: 1px; cursor: default; }
+.chart .col:hover, .chart .col:focus-visible { background: var(--hover); }
+.chart .seg { width: min(100%, 22px); }
+.chart .seg.rest { background: var(--bar-rest); }
+.chart .seg.done { background: var(--accent); }
+.chart .seg:first-child { border-radius: 4px 4px 0 0; }
+.chart .xl { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; font-size: 11px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; padding-top: 4px; }
+.chart .yl { position: absolute; left: 0; top: -2px; font-size: 11px; color: var(--muted); background: var(--glass-strong); border-radius: 6px; padding: 0 4px; font-variant-numeric: tabular-nums; }
+.chart .tip { position: absolute; pointer-events: none; z-index: 2; background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); border-radius: 10px; padding: 6px 10px; font-size: 12px; white-space: nowrap; transform: translate(-50%, -100%); }
+.chart .tip b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.chart .tip .key { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 6px; }
+.keys { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.keys span { display: inline-flex; align-items: center; gap: 6px; }
+.keys i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.rvtable { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rvtable th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 4px 6px 6px 0; }
+.rvtable td { padding: 7px 6px 7px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.rvtable td.num, .rvtable th.num { text-align: right; white-space: nowrap; }
+.rvtable .muted { color: var(--muted); }
+.dlist { list-style: none; margin: 0; padding: 0; }
+.dlist li + li { border-top: 1px solid var(--line); }
+.drow { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: baseline; width: calc(100% + 16px); margin-inline: -8px; padding: 8px; text-align: left; background: none; border: 0; border-radius: 12px; font-size: 14px; }
+@media (hover: hover) { .drow:hover { background: var(--hover); } }
+.drow .mk { font-weight: 700; color: var(--c-course); text-align: center; }
+.drow .tt { min-width: 0; overflow-wrap: anywhere; }
+.drow .tt small { color: var(--muted); font-size: 12px; }
+.drow .sb { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.drow.st-auto .tt, .drow.st-other .tt { color: var(--muted); }
+.drow.st-miss .mk, .drow.st-moved .mk, .drow.st-late .mk, .drow.st-miss .sb, .drow.st-moved .sb, .drow.st-late .sb { color: var(--danger); }
+.drow.st-task .tt { font-weight: 500; }
+.dayhead .load.short { color: var(--danger); }
+.rv details summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-strong); } }
 </style>
 
@@ -202,6 +253,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
     <div class="tabs" role="group" aria-label="切換檢視">
       <button id="tab-week" aria-pressed="true">7 天</button>
       <button id="tab-month" aria-pressed="false">月曆</button>
+      <button id="tab-review" aria-pressed="false">復盤</button>
     </div>
     <div class="legend">
       <span><i class="dot" style="background:var(--c-course)"></i>課程</span>
@@ -259,6 +311,16 @@ function occursOn(ev, day) {
 function isDoneOn(ev, day) {
   return ev.repeat && ev.repeat.weekly ? (ev.doneDates || []).includes(day) : !!ev.done;
 }
+// Timer for that day: a repeating event keeps one per day (timers[day]); a one-off has a single timer.
+function timerOn(ev, day) {
+  return ev.repeat && ev.repeat.weekly ? (ev.timers || {})[day] : ev.timer;
+}
+// Who can be timed: work blocks and deadlines, plus personal/work/project fixed events (not classes).
+function canTimeOn(ev, day) {
+  if (isDoneOn(ev, day)) return false;
+  if (ev.kind === "block" || ev.kind === "deadline") return !(ev.repeat && ev.repeat.weekly);
+  return ev.kind === "fixed" && ev.cat !== "course";
+}
 function itemsOn(day) {
   return state.events.filter(e => occursOn(e, day)).sort((a, b) => {
     const ta = mins(a.start) ?? -1, tb = mins(b.start) ?? -1;
@@ -278,8 +340,11 @@ function itemRow(ev, day, showDate) {
   if (ev.repeat && ev.repeat.weekly) sub.push(el("span", {}, "每週"));
   if (ev.place) sub.push(el("span", {}, ev.place));
   if (showDate) sub.push(el("span", {}, `${fmtMD(day)} 週${WD[parse(day).getDay()]}`));
-  if (ev.timer && ev.timer.runningSince && !ev.done) sub.unshift(el("span", { class: "running" }, "計時中"));
-  else if (ev.timer && ev.timer.accumMs >= 60000 && !ev.done) sub.push(el("span", {}, `已計 ${fmtDur(ev.timer.accumMs)}`));
+  const tm = timerOn(ev, day), dn = isDoneOn(ev, day);
+  if (tm && tm.runningSince && !dn) sub.unshift(el("span", { class: "running" }, "計時中"));
+  else if (tm && tm.accumMs >= 60000 && !dn) sub.push(el("span", {}, `已計 ${fmtDur(tm.accumMs)}`));
+  const actOn = ev.repeat && ev.repeat.weekly ? (ev.actualByDate || {})[day] : null;
+  if (dn && actOn) sub.push(el("span", {}, `花了 ${fmtDur(actOn * 36e5)}`));
   return el("li", {},
     el("button", { class: `item kind-${ev.kind}${isDoneOn(ev, day) ? " done" : ""}`, style: `--c:${CATVAR[ev.cat] || "var(--muted)"}`, onclick: () => openSheet(ev, day) },
       el("span", { class: "t" }, ev.start || "整天", ev.end && ev.kind !== "deadline" ? el("small", {}, ev.end) : null),
@@ -347,11 +412,180 @@ function renderMonth() {
 }
 
 function render() {
-  for (const v of ["week", "month"]) document.getElementById("tab-" + v).setAttribute("aria-pressed", state.view === v ? "true" : "false");
+  for (const v of ["week", "month", "review"]) document.getElementById("tab-" + v).setAttribute("aria-pressed", state.view === v ? "true" : "false");
   const t = new Date();
   document.getElementById("todayDate").textContent = `${t.getMonth() + 1}月${t.getDate()}日 週${WD[t.getDay()]}`;
   const view = document.getElementById("view");
-  view.replaceChildren(...(state.view === "month" ? renderMonth() : renderWeek()));
+  view.replaceChildren(...(state.view === "month" ? renderMonth() : state.view === "review" ? renderReview() : renderWeek()));
+}
+
+// ---------- review (復盤) ----------
+// Looks back at what was scheduled and what actually got done, day by day.
+// - work = one-off blocks (and the deadlines that close tasks); classes are not counted
+// - a block finished ahead of its date counts on the day it was ticked (today)
+// - the nightly replan moves unfinished blocks and notes "（M/D 未完成，自動移過來）";
+//   each such note counts as an unfinished block on that original day
+// - hours worked: the recorded actual time, else the block's scheduled length;
+//   blocks ticked automatically because the whole task was finished count as done, 0 hours
+state.reviewRange = "7";
+const hrs = h => `${+h.toFixed(1)}`;
+function passed(e, now) {
+  const t = ymd(now), hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  return e.date < t || (e.date === t && (e.kind === "block" ? (e.end || "23:59") : (e.start || "23:59")) <= hm);
+}
+function reviewData(range) {
+  const now = new Date(), t = ymd(now);
+  const from = range === "all" ? null : ymd(addDays(now, -(+range - 1)));
+  const eff = e => (e.done && e.date > t ? t : e.date);
+  const len = e => (e.start && e.end ? (mins(e.end) - mins(e.start)) / 60 : 0);
+  const days = {};   // date -> { items: [], plan, doneN, total, workH }
+  const day = d => (days[d] = days[d] || { d, items: [], plan: 0, donePlan: 0, doneN: 0, total: 0, workH: 0 });
+  const one = state.events.filter(e => e.date && !(e.repeat && e.repeat.weekly));
+
+  for (const e of one) {
+    // unfinished on an earlier day, then moved by the nightly replan
+    if (e.kind === "block") for (const m of (e.note || "").matchAll(/(\d{1,2})\/(\d{1,2}) 未完成，自動移過來/g)) {
+      const y = +e.date.slice(0, 4) - (+m[1] > +e.date.slice(5, 7) ? 1 : 0);
+      const d = `${y}-${pad(+m[1])}-${pad(+m[2])}`;
+      const x = day(d); x.total++; x.plan += len(e);
+      x.items.push({ st: "moved", ev: e, sub: `沒做完，延到 ${fmtMD(e.date)}` });
+    }
+    const d = eff(e);
+    if (e.kind === "block" && (e.done || passed(e, now))) {
+      const x = day(d); x.total++; x.plan += len(e);
+      if (!e.done) { x.items.push({ st: "miss", ev: e, sub: "沒做完" }); continue; }
+      x.doneN++; x.donePlan += len(e);
+      if (e.autoDone && !(e.actualH > 0)) { x.items.push({ st: "auto", ev: e, sub: "任務已提早完成" }); continue; }
+      const h = e.actualH > 0 ? e.actualH : len(e);
+      x.workH += h;
+      x.items.push({ st: "done", ev: e, h, sub: e.actualH > 0 ? `實際 ${fmtDur(e.actualH * 36e5)}` : `${e.start}–${e.end}` });
+    } else if (e.kind === "deadline" && (e.done || passed(e, now))) {
+      const x = day(d);
+      if (e.done) {
+        if (e.actualH > 0 && !one.some(b => b.kind === "block" && b.taskId === e.taskId && b.actualH > 0)) x.workH += e.actualH;
+        x.items.push({ st: "task", ev: e, sub: "整個任務完成" });
+      } else x.items.push({ st: "late", ev: e, sub: "截止了還沒勾完成" });
+    } else if (e.kind === "fixed" && e.cat !== "course" && e.done) {
+      day(d).items.push({ st: "other", ev: e, sub: e.actualH > 0 ? `花了 ${fmtDur(e.actualH * 36e5)}` : "完成" });
+    }
+  }
+  // repeating personal events ticked per day (e.g. journaling)
+  for (const e of state.events.filter(e => e.repeat && e.repeat.weekly && e.cat !== "course"))
+    for (const d of e.doneDates || []) {
+      const h = (e.actualByDate || {})[d];
+      day(d).items.push({ st: "other", ev: e, date: d, sub: h ? `花了 ${fmtDur(h * 36e5)}` : "完成" });
+    }
+
+  const list = Object.values(days).filter(x => x.d <= t && (!from || x.d >= from)).sort((a, b) => b.d.localeCompare(a.d));
+  const order = { late: 0, miss: 1, moved: 2, done: 3, auto: 4, task: 5, other: 6 };
+  // "task finished" only adds something when that day shows no block of the same task
+  for (const x of list) x.items = x.items.filter(i => i.st !== "task" || !x.items.some(j => j !== i && j.ev.taskId === i.ev.taskId && ["done", "auto"].includes(j.st)));
+  for (const x of list) x.items.sort((a, b) => order[a.st] - order[b.st] || (a.ev.start || "").localeCompare(b.ev.start || ""));
+
+  // bars: scheduled vs done hours per day (per week when the range is long)
+  const first = from || (list.length ? list[list.length - 1].d : t);
+  const n = Math.round((parse(t) - parse(first)) / 86400000) + 1;
+  const step = n > 31 ? 7 : 1;
+  const buckets = [];
+  for (let i = 0; i < n; i += step) {
+    const a = ymd(addDays(parse(first), i)), b = ymd(addDays(parse(first), Math.min(i + step, n) - 1));
+    const xs = list.filter(x => x.d >= a && x.d <= b);
+    buckets.push({ a, b, plan: xs.reduce((s, x) => s + x.plan, 0), done: xs.reduce((s, x) => s + x.donePlan, 0) });
+  }
+  const sum = k => list.reduce((s, x) => s + x[k], 0);
+  return { list, buckets, step, n, total: sum("total"), doneN: sum("doneN"), workH: sum("workH"),
+    late: list.reduce((s, x) => s + x.items.filter(i => i.st === "late").length, 0) };
+}
+
+function barChart(d) {
+  const max = Math.max(1, ...d.buckets.map(b => b.plan));
+  const top = Math.ceil(max);
+  const wrap = el("div", { class: "chart" });
+  const tip = el("div", { class: "tip", hidden: true });
+  const label = b => d.step === 1 ? `${fmtMD(b.a)} 週${WD[parse(b.a).getDay()]}` : `${fmtMD(b.a)}–${fmtMD(b.b)}`;
+  const show = (b, col) => {
+    tip.replaceChildren(el("div", {}, label(b)),
+      el("div", {}, el("i", { class: "key", style: "background:var(--accent)" }), el("b", {}, hrs(b.done)), " 小時 做完"),
+      el("div", {}, el("i", { class: "key", style: "background:var(--bar-rest)" }), el("b", {}, hrs(b.plan - b.done)), " 小時 沒做完"));
+    tip.style.left = `${Math.min(Math.max(col.offsetLeft + col.offsetWidth / 2, 70), wrap.offsetWidth - 70)}px`;
+    tip.style.top = `${col.offsetTop + 8}px`;
+    tip.hidden = false;
+  };
+  const plot = el("div", { class: "plot" }, d.buckets.map(b => {
+    const col = el("div", { class: "col", tabindex: "0", "aria-label": `${label(b)}：排了 ${hrs(b.plan)} 小時，做完 ${hrs(b.done)} 小時` },
+      b.plan - b.done > 0 ? el("div", { class: "seg rest", style: `height:${(b.plan - b.done) / top * 100}%` }) : null,
+      b.done > 0 ? el("div", { class: "seg done", style: `height:${b.done / top * 100}%` }) : null);
+    col.addEventListener("pointerenter", () => show(b, col));
+    col.addEventListener("focus", () => show(b, col));
+    col.addEventListener("pointerleave", () => { tip.hidden = true; });
+    col.addEventListener("blur", () => { tip.hidden = true; });
+    return col;
+  }));
+  const every = Math.ceil(d.buckets.length / 8);
+  const xl = el("div", { class: "xl", "aria-hidden": "true" }, d.buckets.map((b, i) =>
+    el("span", {}, i % every ? "" : d.step === 1 && d.buckets.length <= 7 ? WD[parse(b.a).getDay()] : fmtMD(b.a))));
+  wrap.append(el("span", { class: "yl" }, `${top} 小時`), plot, xl, tip);
+  return wrap;
+}
+
+const MARK = { done: "✓", auto: "✓", task: "🏁", other: "✓", miss: "✗", moved: "✗", late: "!" };
+function dayCard(x) {
+  const dt = parse(x.d), t = todayStr();
+  const tag = x.d === t ? "今天" : x.d === ymd(addDays(new Date(), -1)) ? "昨天" : null;
+  const sum = [];
+  if (x.workH) sum.push(`做了 ${hrs(x.workH)} 小時`);
+  if (x.total) sum.push(`完成 ${x.doneN}/${x.total} 段`);
+  return el("section", { class: "day glass" },
+    el("div", { class: "dayhead" },
+      el("span", { class: "d" }, `${dt.getMonth() + 1}月${dt.getDate()}日`),
+      el("span", { class: "w" }, `週${WD[dt.getDay()]}`),
+      tag ? el("span", { class: "tag" }, tag) : null,
+      sum.length ? el("span", { class: `load${x.total && x.doneN < x.total ? " short" : ""}` }, sum.join(" · ")) : null),
+    el("ul", { class: "dlist" }, x.items.map(i => el("li", {},
+      el("button", { class: `drow st-${i.st}`, style: `--c:${CATVAR[i.ev.cat] || "var(--muted)"}`, onclick: () => openSheet(i.ev, i.date || i.ev.date) },
+        el("span", { class: "mk", "aria-hidden": "true" }, MARK[i.st]),
+        el("span", { class: "tt" }, i.ev.title || "(未命名)", i.ev.kind === "block" && i.ev.part && i.ev.part !== "1/1" ? el("small", {}, ` 第 ${i.ev.part} 段`) : null),
+        el("span", { class: "sb" }, i.sub))))));
+}
+
+function renderReview() {
+  const d = reviewData(state.reviewRange);
+  const rangeName = { 7: "過去 7 天", 30: "過去 30 天", all: "到目前為止" }[state.reviewRange];
+  const ranges = el("div", { class: "ranges", role: "group", "aria-label": "期間" }, [["7", "7 天"], ["30", "30 天"], ["all", "全部"]].map(([k, n]) =>
+    el("button", { "aria-pressed": state.reviewRange === k ? "true" : "false", onclick: () => { state.reviewRange = k; try { localStorage.setItem("reviewRange", k); } catch {} render(); } }, n)));
+
+  if (!d.list.length) {
+    return [el("section", { class: "rv glass" }, ranges,
+      el("p", { class: "headline" }, `${rangeName}還沒有到期的工作時段。`),
+      el("p", { class: "hint" }, "工作時段的時間過了、或你勾完成之後，這裡就會記下每天做了什麼、排的有沒有做完。"))];
+  }
+
+  const rate = d.total ? d.doneN / d.total : null;
+  const activeDays = d.list.filter(x => x.workH > 0).length;
+  const missN = d.total - d.doneN;
+  let headline = d.total
+    ? `${rangeName}安排了 ${d.total} 段工作，做完 ${d.doneN} 段${missN ? `，有 ${missN} 段沒做完` : "，全部做完了 👏"}。`
+    : `${rangeName}沒有安排工作時段。`;
+  if (d.workH) headline += `一共做了 ${hrs(d.workH)} 小時${activeDays > 1 ? `，有做事的日子平均每天 ${hrs(d.workH / activeDays)} 小時` : ""}。`;
+  if (d.late) headline += ` 另外有 ${d.late} 個截止日過了還沒勾完成。`;
+
+  const kpi = (k, v, unit, sub, warn) => el("div", { class: "kpi" }, el("span", { class: "k" }, k), el("span", { class: "v" }, v, unit ? el("small", {}, unit) : null), sub ? el("span", { class: `s${warn ? " warn" : ""}` }, sub) : null);
+  const kpis = el("div", { class: "kpis" },
+    kpi("排的工作做完了", rate == null ? "—" : `${Math.round(rate * 100)}`, rate == null ? null : "%", `${d.doneN} / ${d.total} 段`, missN > 0),
+    kpi("一共做了", hrs(d.workH), "小時", activeDays ? `${activeDays} 天有做事` : "還沒有完成的時段"));
+
+  const chartBox = el("section", { class: "rv glass" },
+    el("h2", {}, d.step === 1 ? "每天排的工作做完多少" : "每週排的工作做完多少"),
+    el("div", { class: "keys" }, el("span", {}, el("i", { style: "background:var(--accent)" }), "做完"), el("span", {}, el("i", { style: "background:var(--bar-rest)" }), "沒做完")),
+    barChart(d),
+    el("details", {}, el("summary", {}, "看數字"),
+      el("table", { class: "rvtable" }, el("thead", {}, el("tr", {}, el("th", {}, d.step === 1 ? "日期" : "週"), el("th", { class: "num" }, "排了"), el("th", { class: "num" }, "做完"))),
+        el("tbody", {}, d.buckets.filter(b => b.plan).map(b => el("tr", {},
+          el("td", {}, d.step === 1 ? `${fmtMD(b.a)} 週${WD[parse(b.a).getDay()]}` : `${fmtMD(b.a)}–${fmtMD(b.b)}`),
+          el("td", { class: "num" }, `${hrs(b.plan)} 小時`), el("td", { class: "num" }, `${hrs(b.done)} 小時`)))))),
+    el("p", { class: "hint" }, "時數用你填的實際時間（或計時）；沒填的就用排定的時段長度。上課、寫手帳這類固定行程不算在工作時數裡。"));
+
+  return [el("section", { class: "rv glass" }, ranges, el("p", { class: "headline" }, headline), kpis), chartBox, ...d.list.map(dayCard)];
 }
 
 // ---------- sheet ----------
@@ -380,20 +614,36 @@ function openSheet(ev, day) {
     ev.place ? [el("dt", {}, "地點"), el("dd", {}, ev.place)] : null,
     ev.estimateH ? [el("dt", {}, "預估"), el("dd", {}, `${ev.estimateH} 小時`)] : null,
     ev.note ? [el("dt", {}, "備註"), el("dd", {}, ev.note)] : null,
-    ev.done && ev.actualH ? [el("dt", {}, "實際"), el("dd", {}, `${ev.actualH} 小時`)] : null);
+    ev.done && ev.actualH ? [el("dt", {}, "實際"), el("dd", {}, `${ev.actualH} 小時`)] : null,
+    isRepeat && isDoneOn(ev, day) && (ev.actualByDate || {})[day] ? [el("dt", {}, "實際"), el("dd", {}, fmtDur(ev.actualByDate[day] * 36e5))] : null);
 
   const area = el("div", { style: "display:grid;gap:10px" });
 
   // ---- timer: stored on the event so it keeps running across devices and reloads ----
-  let T = { accumMs: 0, runningSince: null, ...(ev.timer || {}) };
+  let T = { accumMs: 0, runningSince: null, ...(timerOn(ev, day) || {}) };
   const elapsed = () => (T.accumMs || 0) + (T.runningSince ? Date.now() - Date.parse(T.runningSince) : 0);
   const stopped = () => ({ accumMs: elapsed(), runningSince: null });
-  const canTime = !isRepeat && (ev.kind === "block" || ev.kind === "deadline") && !ev.done;
+  const canTime = canTimeOn(ev, day);
   const clock = el("div", { class: "clock", "aria-live": "off" });
   const timerBox = canTime ? el("section", { class: "timer" }) : null;
+  // a repeating event's timers live in a per-day map, so build the whole map from the latest copy
+  const timerPatch = next => {
+    if (!isRepeat) return { timer: next };
+    const cur = state.events.find(e => e.id === ev.id) || ev;
+    return { timers: { ...(cur.timers || {}), [day]: next } };
+  };
   const setT = async next => {
     const prev = T; T = next; drawTimer();
-    try { await ref.update({ timer: next }); } catch (e) { T = prev; drawTimer(); fail(e); }
+    try { await ref.update(timerPatch(next)); } catch (e) { T = prev; drawTimer(); fail(e); }
+  };
+  // ticking one day of a repeating event: stop its timer and keep the time it took
+  const doneToday = () => {
+    const cur = state.events.find(e => e.id === ev.id) || ev;
+    const p = { doneDates: [...new Set([...(cur.doneDates || []), day])] };
+    const ms = elapsed();
+    if (ms > 0) Object.assign(p, timerPatch(stopped()));
+    if (ms >= 60000) p.actualByDate = { ...(cur.actualByDate || {}), [day]: Math.round(ms / 36e5 * 100) / 100 };
+    return ref.update(p);
   };
   let confirmReset = false;
   function drawTimer() {
@@ -423,7 +673,7 @@ function openSheet(ev, day) {
     } else if (ev.cat !== "course") {
       // repeating (not classes): tick only this day's occurrence
       const dates = ev.doneDates || [];
-      if (!dates.includes(day)) btns.push(el("button", { class: "btn", onclick: () => write(ref.update({ doneDates: [...dates, day] })) }, "這次完成"));
+      if (!dates.includes(day)) btns.push(el("button", { class: "btn", onclick: () => write(doneToday()) }, "這次完成"));
       else btns.push(el("button", { class: "btn ghost", onclick: () => write(ref.update({ doneDates: dates.filter(x => x !== day) })) }, "改回未完成"));
     }
     btns.push(el("button", { class: "btn ghost", onclick: editFlow }, "改時間"));
@@ -461,7 +711,13 @@ function openSheet(ev, day) {
   function doneFlow() {
     const ms = elapsed();
     if (ev.kind === "deadline" && ms < 60000) return write(ref.update({ done: true, timer: stopped() }).then(finishTask));
-    if (ev.kind !== "block" && ev.kind !== "deadline") return write(ref.update({ done: true }));
+    if (ev.kind !== "block" && ev.kind !== "deadline") {
+      // a one-off fixed event: keep the timed length if it was timed
+      const p = { done: true };
+      if (ms > 0) p.timer = stopped();
+      if (ms >= 60000) p.actualH = Math.round(ms / 36e5 * 100) / 100;
+      return write(ref.update(p));
+    }
     const others = ev.taskId && ev.kind === "block" ? state.events.filter(e => e.taskId === ev.taskId && e.kind === "block" && e.id !== ev.id && !e.done) : [];
     const inp = el("input", { id: "actualH", type: "number", min: "0", step: "0.25", inputmode: "decimal", placeholder: "例如 1.5" });
     // with a recorded time the viewer picks: use it, or type their own
@@ -719,12 +975,13 @@ function openLook() {
 document.getElementById("lookBtn").addEventListener("click", openLook);
 
 // ---------- tabs ----------
-for (const v of ["week", "month"]) document.getElementById("tab-" + v).addEventListener("click", () => {
+for (const v of ["week", "month", "review"]) document.getElementById("tab-" + v).addEventListener("click", () => {
   state.view = v; if (v === "month") { state.monthCursor = state.monthCursor || new Date(new Date().getFullYear(), new Date().getMonth(), 1); state.selDay = state.selDay || todayStr(); }
   try { localStorage.setItem("view", v); } catch {}
   render();
 });
-try { const v = localStorage.getItem("view"); if (v === "week" || v === "month") state.view = v; } catch {}
+try { const v = localStorage.getItem("view"); if (v === "week" || v === "month" || v === "review") state.view = v; } catch {}
+try { const r = localStorage.getItem("reviewRange"); if (["7", "30", "all"].includes(r)) state.reviewRange = r; } catch {}
 state.monthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 state.selDay = todayStr();
 render();
