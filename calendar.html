@@ -321,8 +321,10 @@ function canTimeOn(ev, day) {
   if (ev.kind === "block" || ev.kind === "deadline") return !(ev.repeat && ev.repeat.weekly);
   return ev.kind === "fixed" && ev.cat !== "course";
 }
+// A block ticked off because its task was already finished earlier is gone, not "done on its day".
+const finishedAhead = e => e.kind === "block" && e.done && e.autoDone && e.doneOn && e.date > e.doneOn;
 function itemsOn(day) {
-  return state.events.filter(e => occursOn(e, day)).sort((a, b) => {
+  return state.events.filter(e => occursOn(e, day) && !finishedAhead(e)).sort((a, b) => {
     const ta = mins(a.start) ?? -1, tb = mins(b.start) ?? -1;
     return ta - tb || (a.kind === "deadline" ? -1 : 1);
   });
@@ -436,7 +438,7 @@ function passed(e, now) {
 function reviewData(range) {
   const now = new Date(), t = ymd(now);
   const from = range === "all" ? null : ymd(addDays(now, -(+range - 1)));
-  const eff = e => (e.done && e.date > t ? t : e.date);
+  const eff = e => (e.done && e.doneOn && e.doneOn < e.date ? e.doneOn : e.done && e.date > t ? t : e.date);
   const len = e => (e.start && e.end ? (mins(e.end) - mins(e.start)) / 60 : 0);
   const days = {};   // date -> { items: [], plan, doneN, total, workH }
   const day = d => (days[d] = days[d] || { d, items: [], plan: 0, donePlan: 0, doneN: 0, total: 0, workH: 0 });
@@ -610,6 +612,7 @@ function openSheet(ev, day) {
 
   const details = el("dl", {},
     el("dt", {}, "時間"), el("dd", {}, `${fmtMD(day)} 週${WD[parse(day).getDay()]} ${ev.start || "整天"}${ev.end ? "–" + ev.end : ""}`),
+    ev.planned && ev.planned.date ? [el("dt", {}, "原本排在"), el("dd", {}, `${fmtMD(ev.planned.date)} 週${WD[parse(ev.planned.date).getDay()]} ${ev.planned.start || ""}${ev.planned.end ? "–" + ev.planned.end : ""}（提早完成）`)] : null,
     isRepeat ? [el("dt", {}, "重複"), el("dd", {}, `每週，到 ${ev.repeat.until ? fmtMD(ev.repeat.until) : "未設定"}`)] : null,
     ev.place ? [el("dt", {}, "地點"), el("dd", {}, ev.place)] : null,
     ev.estimateH ? [el("dt", {}, "預估"), el("dd", {}, `${ev.estimateH} 小時`)] : null,
@@ -683,11 +686,23 @@ function openSheet(ev, day) {
   };
   const write = async p => { if (!ref) return fail({ code: "離線" }); try { await p; closeSheet(); } catch (e) { fail(e); } };
 
+  // Finishing early: a block done before its scheduled day moves to today, ending now,
+  // so the calendar and 復盤 show it on the day the work really happened.
+  // The original slot is kept in `planned` so reopening can put it back.
+  function doneFields(e, hours) {
+    const t = todayStr(), p = { doneOn: t };
+    if (e.kind !== "block" || e.date <= t) return p;
+    const now = new Date(), endM = now.getHours() * 60 + Math.floor(now.getMinutes() / 5) * 5;
+    const lenH = e.start && e.end ? (mins(e.end) - mins(e.start)) / 60 : 1;
+    const startM = Math.max(0, endM - Math.round((hours > 0 ? hours : lenH) * 60 / 5) * 5);
+    const hm = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+    return { ...p, date: t, start: hm(startM), end: hm(Math.max(endM, startM + 5)), planned: { date: e.date, start: e.start || null, end: e.end || null } };
+  }
   // Finishing a task: its deadline and every block left on it are done too, so nothing is reminded or rescheduled.
   async function finishTask() {
     if (!ev.taskId) return;
     const rest = state.events.filter(e => e.taskId === ev.taskId && e.id !== ev.id && !e.done && (e.kind === "deadline" || e.kind === "block"));
-    for (const e of rest) await state.db.collection("events").doc(e.id).update({ done: true, autoDone: true });
+    for (const e of rest) await state.db.collection("events").doc(e.id).update({ done: true, autoDone: true, doneOn: todayStr() });
     await state.db.collection("tasks").doc(ev.taskId).update({ status: "done" }).catch(() => {});
   }
   // Reopening is the mirror image: the task is no longer finished.
@@ -695,7 +710,7 @@ function openSheet(ev, day) {
   //  - reopen a deadline -> the blocks that were ticked along with it reopen
   //    (if every block was ticked by hand, the latest one reopens)
   async function reopen() {
-    await ref.update({ done: false, autoDone: false });
+    await ref.update({ done: false, autoDone: false, doneOn: null, ...(ev.planned ? { ...ev.planned, planned: null } : {}) });
     if (!ev.taskId) return;
     const mine = state.events.filter(e => e.taskId === ev.taskId && e.id !== ev.id && e.done);
     let back = [];
@@ -705,12 +720,12 @@ function openSheet(ev, day) {
       back = blocks.filter(e => e.autoDone);
       if (!back.length && blocks.length) back = [blocks.sort((a, b) => (b.date + (b.start || "")).localeCompare(a.date + (a.start || "")))[0]];
     }
-    for (const e of back) await state.db.collection("events").doc(e.id).update({ done: false, autoDone: false });
+    for (const e of back) await state.db.collection("events").doc(e.id).update({ done: false, autoDone: false, doneOn: null, ...(e.planned ? { ...e.planned, planned: null } : {}) });
     await state.db.collection("tasks").doc(ev.taskId).update({ status: "open" }).catch(() => {});
   }
   function doneFlow() {
     const ms = elapsed();
-    if (ev.kind === "deadline" && ms < 60000) return write(ref.update({ done: true, timer: stopped() }).then(finishTask));
+    if (ev.kind === "deadline" && ms < 60000) return write(ref.update({ done: true, timer: stopped(), doneOn: todayStr() }).then(finishTask));
     if (ev.kind !== "block" && ev.kind !== "deadline") {
       // a one-off fixed event: keep the timed length if it was timed
       const p = { done: true };
@@ -731,8 +746,8 @@ function openSheet(ev, day) {
         el("span", {}, "自己輸入")),
       useTimer ? null : el("label", { class: "field" }, "實際花了幾小時？", inp));
     const patch = () => {
-      const p = { done: true, timer: stopped() };
       const v = useTimer ? timedH : parseFloat(inp.value);
+      const p = { done: true, timer: stopped(), ...doneFields(ev, isNaN(v) ? 0 : v) };
       if (!isNaN(v)) p.actualH = v;
       return p;
     };
