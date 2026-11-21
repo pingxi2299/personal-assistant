@@ -1,0 +1,753 @@
+<title>私人助理日曆</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: the viewer's own background fills the screen; header, each day and the sheet are frosted-glass panels over it. */
+:root {
+  --glass: rgba(255, 255, 255, .56);
+  --glass-strong: rgba(255, 255, 255, .80);
+  --glass-header: rgba(255, 255, 255, .60);
+  --hover: rgba(255, 255, 255, .55);
+  --glass-line: rgba(255, 255, 255, .65);
+  --glass-shadow: 0 8px 28px rgba(30, 40, 60, .10);
+  --line: rgba(23, 32, 44, .10);
+  --fg: #18202b;
+  --muted: #56606d;
+  --accent: #2b5fd9;
+  --accent-ink: #ffffff;
+  --danger: #d4283c;
+  --danger-soft: rgba(212, 40, 60, .10);
+  --c-course: #1f9d6b;
+  --c-work: #e38a12;
+  --c-project: #3a6fe0;
+  --c-personal: #b5559a;
+  --fallback-bg: #dfe6ee;
+  --f-body: "Noto Sans TC", "PingFang TC", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --glass: rgba(24, 28, 38, .52); --glass-strong: rgba(28, 32, 44, .82); --glass-header: rgba(24, 28, 38, .55); --hover: rgba(255, 255, 255, .08); --glass-line: rgba(255, 255, 255, .12);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, .35); --line: rgba(255, 255, 255, .10);
+  --fg: #eef1f6; --muted: #a9b2c0; --accent: #7fa6ff; --accent-ink: #0d1424; --danger: #ff6b7a; --danger-soft: rgba(255, 107, 122, .14);
+  --c-course: #4fd19c; --c-work: #ffb347; --c-project: #7fa6ff; --c-personal: #e889cb; --fallback-bg: #1b2130;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --glass: rgba(24, 28, 38, .52); --glass-strong: rgba(28, 32, 44, .82); --glass-header: rgba(24, 28, 38, .55); --hover: rgba(255, 255, 255, .08); --glass-line: rgba(255, 255, 255, .12);
+  --glass-shadow: 0 8px 28px rgba(0, 0, 0, .35); --line: rgba(255, 255, 255, .10);
+  --fg: #eef1f6; --muted: #a9b2c0; --accent: #7fa6ff; --accent-ink: #0d1424; --danger: #ff6b7a; --danger-soft: rgba(255, 107, 122, .14);
+  --c-course: #4fd19c; --c-work: #ffb347; --c-project: #7fa6ff; --c-personal: #e889cb; --fallback-bg: #1b2130;
+  color-scheme: dark }
+
+body { background: var(--fallback-bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
+.bg { position: fixed; inset: 0; z-index: -1; background-color: var(--fallback-bg); background-size: cover; background-position: center; }
+.wrap { max-width: 600px; margin: 0 auto; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-block: 12px 56px; display: grid; gap: 14px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); border-radius: 20px;
+  /* own compositing layer: stops Chromium repainting only part of the blur (dark band on hover) */
+  transform: translateZ(0); isolation: isolate; }
+
+/* header */
+header { padding: 14px 14px 12px; display: grid; gap: 12px; }
+/* Live blur on the header made Chromium paint a dark band when the cards below repainted.
+   The header scrolls with the page (never sits over other cards), so the same tint without blur looks identical. */
+header.glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--glass-header); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.top .when { display: grid; line-height: 1.25; }
+.top .when small { font-size: 12px; color: var(--muted); }
+.top .when strong { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.iconbtn { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.tabs { display: grid; grid-template-columns: repeat(2, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
+.tabs button { border: 0; background: transparent; padding: 7px 0; border-radius: 9px; font-size: 14px; color: var(--muted); }
+.tabs button[aria-pressed="true"] { background: var(--glass-strong); color: var(--fg); font-weight: 500; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+
+.status { font-size: 13px; padding: 10px 14px; }
+.status.warn { color: var(--danger); }
+main { display: grid; gap: 14px; }
+
+/* a day */
+.day { padding: 14px 14px 6px; }
+.dayhead { display: flex; align-items: baseline; gap: 8px; padding-bottom: 6px; }
+.dayhead .d { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; }
+.dayhead .w { color: var(--muted); font-size: 13px; }
+.dayhead .tag { font-size: 12px; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0 9px; font-weight: 500; }
+.dayhead .load { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.items { list-style: none; margin: 0; padding: 0; }
+.item { --c: var(--muted); display: grid; grid-template-columns: 46px 12px 1fr; column-gap: 10px; align-items: stretch; width: 100%; text-align: left; background: none; border: 0; padding: 9px 0; border-top: 1px solid var(--line); border-radius: 0; }
+li:first-child > .item { border-top: 0; }
+.item { margin-inline: -8px; padding-inline: 8px; width: calc(100% + 16px); border-radius: 12px; }
+/* separators live on the <li> (square), so the rounded hover highlight never bends them */
+.items .item, .items li:first-child > .item { border-top: 0; }
+.items li + li { border-top: 1px solid var(--line); }
+@media (hover: hover) { .item:hover { background: var(--hover); } }
+.item:active { background: var(--hover); }
+.item .t { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--fg); padding-top: 1px; line-height: 1.35; }
+.item .t small { display: block; font-size: 12px; color: var(--muted); }
+.item .mark { display: flex; justify-content: center; padding-top: 7px; }
+.item .mark i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.item.kind-block .mark { padding-top: 3px; padding-bottom: 3px; }
+.item.kind-block .mark i { width: 5px; height: auto; border-radius: 3px; }
+.item.kind-deadline { --c: var(--danger); }
+.item.kind-deadline .mark i { background: transparent; border: 2px solid var(--danger); width: 9px; height: 9px; box-sizing: border-box; }
+.item .body { min-width: 0; }
+.item .title { font-weight: 500; overflow-wrap: anywhere; line-height: 1.4; }
+.item .sub { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px; }
+.item .badge { color: var(--danger); font-weight: 700; }
+.item.kind-deadline .title { color: var(--danger); }
+.item.done .title { text-decoration: line-through; color: var(--muted); }
+.item.done .mark i { opacity: .4; }
+.empty-day { font-size: 13px; color: var(--muted); padding: 2px 0 10px; }
+.overdue { padding: 14px 14px 6px; border-color: rgba(212, 40, 60, .35); }
+.overdue h2 { font-size: 13px; color: var(--danger); margin: 0 0 4px; font-weight: 700; }
+
+/* month */
+.month { padding: 14px; display: grid; gap: 10px; }
+.mhead { display: flex; align-items: center; justify-content: space-between; }
+.mhead .m { font-weight: 700; font-size: 17px; }
+.mhead button { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; width: 34px; height: 34px; font-size: 17px; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.grid .wd { text-align: center; font-size: 12px; color: var(--muted); }
+.cell { min-height: 54px; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 5px 4px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.cell.other { opacity: .35; }
+.cell.today .n { background: var(--accent); color: var(--accent-ink); }
+.cell[aria-pressed="true"] { background: var(--glass-strong); border-color: var(--glass-line); }
+.cell .n { font-size: 14px; font-variant-numeric: tabular-nums; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
+.cell .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.cell .dots .dot { width: 6px; height: 6px; }
+.cell .dots .ddl { background: transparent; border: 1.5px solid var(--danger); box-sizing: border-box; }
+
+textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: vertical; font: inherit; color: var(--fg); background: var(--glass-strong); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.btn { border: 0; border-radius: 999px; padding: 9px 18px; background: var(--accent); color: var(--accent-ink); font-weight: 500; }
+.btn.ghost { background: var(--glass-strong); border: 1px solid var(--line); color: var(--fg); }
+.btn.danger { background: var(--danger); color: #fff; }
+.btn:disabled { opacity: .5; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.note { background: var(--glass-strong); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: grid; gap: 4px; }
+.note .meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.note .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note .x { border: 0; background: none; color: var(--muted); font-size: 12px; text-decoration: underline; }
+
+/* sheet */
+.scrim { position: fixed; inset: 0; background: rgba(10, 14, 20, .25); z-index: 20; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; transform: translateZ(0); max-height: 86%; overflow: auto; border-radius: 24px 24px 0 0; border-bottom: 0;
+  background: var(--glass-strong); -webkit-backdrop-filter: blur(28px) saturate(1.6); backdrop-filter: blur(28px) saturate(1.6); border: 1px solid var(--glass-line); box-shadow: 0 -10px 40px rgba(0,0,0,.18);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.sheet::before { content: ""; display: block; width: 38px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.sheet .in { max-width: 560px; margin: 0 auto; display: grid; gap: 14px; }
+.sheet .head { display: grid; gap: 2px; }
+.sheet .head .kicker { font-size: 12px; color: var(--c, var(--muted)); font-weight: 500; display: inline-flex; align-items: center; gap: 6px; }
+.sheet h3 { margin: 0; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; }
+.sheet dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; }
+.sheet dt { color: var(--muted); }
+.sheet dd { margin: 0; overflow-wrap: anywhere; }
+.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.field input { font: inherit; color: var(--fg); background: var(--glass); border: 1px solid var(--line); border-radius: 10px; padding: 7px 9px; min-width: 0; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.confirm { background: var(--danger-soft); border-radius: 14px; padding: 12px; display: grid; gap: 10px; font-size: 14px; }
+.msg { font-size: 13px; color: var(--danger); }
+
+/* timer */
+.timer { display: grid; gap: 10px; background: var(--glass); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }
+.timer .trow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.timer .tlabel { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
+.timer.on .tlabel { color: var(--c-course); font-weight: 500; }
+.timer.on .tlabel::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c-course); }
+.timer .clock { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .5px; }
+.item .running { color: var(--c-course); font-weight: 700; }
+.choice { display: grid; gap: 8px; }
+.choice .opt { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.choice .opt b { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) { .timer.on .tlabel::before { animation: blink 1.6s ease-in-out infinite; } @keyframes blink { 50% { opacity: .3; } } }
+
+/* the task's plan */
+.plan { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.plan h4 { margin: 0; font-size: 15px; }
+.plan .sum { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); }
+.plan .sum b { font-size: 16px; color: var(--fg); margin-right: 2px; font-variant-numeric: tabular-nums; }
+.plan .sum .warn, .plan .sum .warn b { color: var(--danger); }
+.plan ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.prow { --c: var(--muted); display: grid; grid-template-columns: 10px 1fr auto; gap: 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-radius: 10px; padding: 7px 8px; font-size: 14px; }
+.prow:hover { background: var(--glass); }
+.prow i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.prow .info { display: flex; flex-wrap: wrap; gap: 0 10px; min-width: 0; }
+.prow .pd { font-weight: 500; font-variant-numeric: tabular-nums; }
+.prow .pt { color: var(--muted); }
+.prow .ok { font-size: 12px; color: var(--c-course); font-weight: 500; }
+.prow.cur { background: var(--glass); outline: 1px solid var(--line); }
+.prow.isdone .pt { text-decoration: line-through; }
+.prow.past:not(.isdone) .pd { color: var(--muted); }
+.prow.ddlrow i { background: transparent; border: 2px solid var(--danger); box-sizing: border-box; }
+.prow.ddlrow .pd, .prow.ddlrow .pt { color: var(--danger); font-weight: 700; }
+
+/* background picker */
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.look { aspect-ratio: 3 / 4; max-width: 100%; border-radius: 14px; border: 2px solid transparent; background-size: cover; background-position: center; display: flex; align-items: flex-end; padding: 6px; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.look[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--glass-strong) inset; }
+.look.upload { background: var(--glass); color: var(--fg); text-shadow: none; border: 1.5px dashed var(--muted); align-items: center; justify-content: center; text-align: center; }
+@media (prefers-reduced-motion: no-preference) { .sheet { animation: up .22s ease-out; } @keyframes up { from { transform: translateY(28px); opacity: .6; } } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-strong); } }
+</style>
+
+<div class="bg" id="bgLayer" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="glass">
+    <div class="top">
+      <div class="when"><small>私人助理日曆</small><strong id="todayDate"></strong></div>
+      <button class="iconbtn" id="lookBtn">換背景</button>
+    </div>
+    <div class="tabs" role="group" aria-label="切換檢視">
+      <button id="tab-week" aria-pressed="true">7 天</button>
+      <button id="tab-month" aria-pressed="false">月曆</button>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--c-course)"></i>課程</span>
+      <span><i class="dot" style="background:var(--c-work)"></i>打工</span>
+      <span><i class="dot" style="background:var(--c-project)"></i>專題</span>
+      <span><i class="dot" style="background:var(--c-personal)"></i>個人</span>
+      <span><i class="dot" style="border:2px solid var(--danger);box-sizing:border-box"></i>截止</span>
+    </div>
+  </header>
+  <div id="status" class="status glass">正在載入日曆…</div>
+  <main id="view"></main>
+</div>
+<div id="scrim" class="scrim" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden><div class="in" id="sheetIn"></div></div>
+
+<script>
+const CAT = { course: "課程", work: "打工", project: "專題", personal: "個人" };
+const CATVAR = { course: "var(--c-course)", work: "var(--c-work)", project: "var(--c-project)", personal: "var(--c-personal)" };
+const WD = ["日", "一", "二", "三", "四", "五", "六"];
+const state = { view: "week", events: [], inbox: [], db: null, monthCursor: null, selDay: null, ready: false };
+
+// ---------- date helpers (local time only) ----------
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const todayStr = () => ymd(new Date());
+const mins = t => { if (!t) return null; const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+const fmtMD = s => { const d = parse(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
+
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k === "style") e.style.cssText = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+
+// ---------- occurrences ----------
+// An event occurs on its date; a repeating one every 7 days from its date until repeat.until, minus repeat.skip.
+function occursOn(ev, day) {
+  if (!ev.date) return false;
+  if (!ev.repeat || !ev.repeat.weekly) return ev.date === day;
+  if (day < ev.date) return false;
+  if (ev.repeat.until && day > ev.repeat.until) return false;
+  if ((ev.repeat.skip || []).includes(day)) return false;
+  return parse(day).getDay() === parse(ev.date).getDay();
+}
+// A repeating event is ticked per day (doneDates); a one-off uses done.
+function isDoneOn(ev, day) {
+  return ev.repeat && ev.repeat.weekly ? (ev.doneDates || []).includes(day) : !!ev.done;
+}
+function itemsOn(day) {
+  return state.events.filter(e => occursOn(e, day)).sort((a, b) => {
+    const ta = mins(a.start) ?? -1, tb = mins(b.start) ?? -1;
+    return ta - tb || (a.kind === "deadline" ? -1 : 1);
+  });
+}
+function blockHours(day) {
+  return itemsOn(day).filter(e => e.kind === "block" && e.start && e.end).reduce((s, e) => s + (mins(e.end) - mins(e.start)) / 60, 0);
+}
+
+// ---------- rendering ----------
+function itemRow(ev, day, showDate) {
+  const sub = [];
+  if (ev.kind === "deadline") sub.push(el("span", { class: "badge" }, "截止"));
+  sub.push(el("span", {}, CAT[ev.cat] || "未分類"));
+  if (ev.kind === "block") sub.push(el("span", {}, ev.part ? `工作時段 ${ev.part}` : "工作時段"));
+  if (ev.repeat && ev.repeat.weekly) sub.push(el("span", {}, "每週"));
+  if (ev.place) sub.push(el("span", {}, ev.place));
+  if (showDate) sub.push(el("span", {}, `${fmtMD(day)} 週${WD[parse(day).getDay()]}`));
+  if (ev.timer && ev.timer.runningSince && !ev.done) sub.unshift(el("span", { class: "running" }, "計時中"));
+  else if (ev.timer && ev.timer.accumMs >= 60000 && !ev.done) sub.push(el("span", {}, `已計 ${fmtDur(ev.timer.accumMs)}`));
+  return el("li", {},
+    el("button", { class: `item kind-${ev.kind}${isDoneOn(ev, day) ? " done" : ""}`, style: `--c:${CATVAR[ev.cat] || "var(--muted)"}`, onclick: () => openSheet(ev, day) },
+      el("span", { class: "t" }, ev.start || "整天", ev.end && ev.kind !== "deadline" ? el("small", {}, ev.end) : null),
+      el("span", { class: "mark", "aria-hidden": "true" }, el("i")),
+      el("span", { class: "body" }, el("div", { class: "title" }, ev.title || "(未命名)"), el("div", { class: "sub" }, sub))));
+}
+
+function dayBlock(day, label) {
+  const items = itemsOn(day);
+  const h = blockHours(day);
+  const d = parse(day);
+  return el("section", { class: "day glass" },
+    el("div", { class: "dayhead" },
+      el("span", { class: "d" }, `${d.getMonth() + 1}月${d.getDate()}日`),
+      el("span", { class: "w" }, `週${WD[d.getDay()]}`),
+      label ? el("span", { class: "tag" }, label) : null,
+      h ? el("span", { class: "load" }, `任務 ${+h.toFixed(1)} 小時`) : null),
+    items.length ? el("ul", { class: "items" }, items.map(e => itemRow(e, day))) : el("div", { class: "empty-day" }, "沒有安排"));
+}
+
+function renderWeek() {
+  const t = todayStr();
+  const out = [];
+  const overdue = state.events.filter(e => e.kind === "deadline" && !e.done && !e.repeat && e.date < t).sort((a, b) => a.date.localeCompare(b.date));
+  if (overdue.length) out.push(el("section", { class: "overdue glass" }, el("h2", {}, `已過截止、還沒勾完成（${overdue.length}）`), el("ul", { class: "items" }, overdue.map(e => itemRow(e, e.date, true)))));
+  if (state.ready && !state.events.length) {
+    out.push(el("div", { class: "note glass" },
+      el("strong", {}, "日曆還是空的"),
+      el("div", { class: "txt" }, "在 Claude 的Telegram 傳截圖或文字給助理，確認後任務、工作時段和截止時間就會出現在這裡。")));
+  }
+  for (let i = 0; i < 7; i++) {
+    const day = ymd(addDays(new Date(), i));
+    out.push(dayBlock(day, i === 0 ? "今天" : i === 1 ? "明天" : null));
+  }
+  return out;
+}
+
+function renderMonth() {
+  const cur = state.monthCursor;
+  const first = new Date(cur.getFullYear(), cur.getMonth(), 1);
+  const offset = (first.getDay() + 6) % 7; // Monday first
+  const start = addDays(first, -offset);
+  const t = todayStr();
+  const grid = el("div", { class: "grid" }, ["一", "二", "三", "四", "五", "六", "日"].map(w => el("div", { class: "wd" }, w)));
+  for (let i = 0; i < 42; i++) {
+    const d = addDays(start, i), day = ymd(d);
+    if (i >= 35 && d.getMonth() !== cur.getMonth()) break;
+    const items = itemsOn(day);
+    const cats = [...new Set(items.filter(e => e.kind !== "deadline").map(e => e.cat))];
+    const ddl = items.filter(e => e.kind === "deadline").length;
+    grid.append(el("button", {
+      class: `cell${d.getMonth() !== cur.getMonth() ? " other" : ""}${day === t ? " today" : ""}`,
+      "aria-pressed": state.selDay === day ? "true" : "false",
+      "aria-label": `${d.getMonth() + 1}月${d.getDate()}日，${items.length} 項`,
+      onclick: () => { state.selDay = day; render(); }
+    }, el("span", { class: "n" }, d.getDate()),
+       el("span", { class: "dots" }, cats.map(c => el("i", { class: "dot", style: `background:${CATVAR[c] || "var(--muted)"}` })),
+         ddl ? el("i", { class: "dot ddl", title: `${ddl} 個截止` }) : null)));
+  }
+  const head = el("div", { class: "mhead" },
+    el("button", { "aria-label": "上個月", onclick: () => { state.monthCursor = new Date(cur.getFullYear(), cur.getMonth() - 1, 1); render(); } }, "‹"),
+    el("span", { class: "m" }, `${cur.getFullYear()} 年 ${cur.getMonth() + 1} 月`),
+    el("button", { "aria-label": "下個月", onclick: () => { state.monthCursor = new Date(cur.getFullYear(), cur.getMonth() + 1, 1); render(); } }, "›"));
+  return [el("section", { class: "month glass" }, head, grid), dayBlock(state.selDay || t, state.selDay && state.selDay !== t ? null : "今天")];
+}
+
+function render() {
+  for (const v of ["week", "month"]) document.getElementById("tab-" + v).setAttribute("aria-pressed", state.view === v ? "true" : "false");
+  const t = new Date();
+  document.getElementById("todayDate").textContent = `${t.getMonth() + 1}月${t.getDate()}日 週${WD[t.getDay()]}`;
+  const view = document.getElementById("view");
+  view.replaceChildren(...(state.view === "month" ? renderMonth() : renderWeek()));
+}
+
+// ---------- sheet ----------
+let sheetTick = null;
+function closeSheet() { clearInterval(sheetTick); document.getElementById("sheet").hidden = true; document.getElementById("scrim").hidden = true; }
+// 1:05:09 (clock) or 1 小時 5 分 (summary)
+function fmtDur(ms, clockStyle) {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+  if (clockStyle) return `${h}:${pad(m)}:${pad(sec)}`;
+  return h ? `${h} 小時 ${m} 分` : `${m} 分`;
+}
+document.getElementById("scrim").addEventListener("click", closeSheet);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+function openSheet(ev, day) {
+  const box = document.getElementById("sheetIn");
+  const ref = state.db ? state.db.collection("events").doc(ev.id) : null;
+  const isRepeat = !!(ev.repeat && ev.repeat.weekly);
+  const msg = el("div", { class: "msg", hidden: true });
+  const fail = e => { msg.textContent = `沒有存到（${(e && e.code) || "錯誤"}），請再試一次。`; msg.hidden = false; };
+  const kindName = { deadline: "截止", block: "工作時段", fixed: "定時事件" }[ev.kind] || ev.kind;
+
+  const details = el("dl", {},
+    el("dt", {}, "時間"), el("dd", {}, `${fmtMD(day)} 週${WD[parse(day).getDay()]} ${ev.start || "整天"}${ev.end ? "–" + ev.end : ""}`),
+    isRepeat ? [el("dt", {}, "重複"), el("dd", {}, `每週，到 ${ev.repeat.until ? fmtMD(ev.repeat.until) : "未設定"}`)] : null,
+    ev.place ? [el("dt", {}, "地點"), el("dd", {}, ev.place)] : null,
+    ev.estimateH ? [el("dt", {}, "預估"), el("dd", {}, `${ev.estimateH} 小時`)] : null,
+    ev.note ? [el("dt", {}, "備註"), el("dd", {}, ev.note)] : null,
+    ev.done && ev.actualH ? [el("dt", {}, "實際"), el("dd", {}, `${ev.actualH} 小時`)] : null);
+
+  const area = el("div", { style: "display:grid;gap:10px" });
+
+  // ---- timer: stored on the event so it keeps running across devices and reloads ----
+  let T = { accumMs: 0, runningSince: null, ...(ev.timer || {}) };
+  const elapsed = () => (T.accumMs || 0) + (T.runningSince ? Date.now() - Date.parse(T.runningSince) : 0);
+  const stopped = () => ({ accumMs: elapsed(), runningSince: null });
+  const canTime = !isRepeat && (ev.kind === "block" || ev.kind === "deadline") && !ev.done;
+  const clock = el("div", { class: "clock", "aria-live": "off" });
+  const timerBox = canTime ? el("section", { class: "timer" }) : null;
+  const setT = async next => {
+    const prev = T; T = next; drawTimer();
+    try { await ref.update({ timer: next }); } catch (e) { T = prev; drawTimer(); fail(e); }
+  };
+  let confirmReset = false;
+  function drawTimer() {
+    if (!timerBox) return;
+    clock.textContent = fmtDur(elapsed(), true);
+    const running = !!T.runningSince, has = elapsed() > 0;
+    const btns = running
+      ? [el("button", { class: "btn", onclick: () => setT(stopped()) }, "暫停")]
+      : [el("button", { class: "btn", onclick: () => setT({ accumMs: elapsed(), runningSince: new Date().toISOString() }) }, has ? "繼續" : "開始計時")];
+    if (has && !running) btns.push(confirmReset
+      ? el("button", { class: "btn danger", onclick: () => { confirmReset = false; setT({ accumMs: 0, runningSince: null }); } }, "確定歸零")
+      : el("button", { class: "btn ghost", onclick: () => { confirmReset = true; drawTimer(); } }, "歸零"));
+    timerBox.classList.toggle("on", running);
+    timerBox.replaceChildren(
+      el("div", { class: "trow" }, el("span", { class: "tlabel" }, running ? "計時中" : has ? "已暫停" : "計時"), clock),
+      el("div", { class: "row" }, btns));
+  }
+  drawTimer();
+  clearInterval(sheetTick);
+  if (timerBox) sheetTick = setInterval(() => { if (T.runningSince) clock.textContent = fmtDur(elapsed(), true); }, 1000);
+
+  const main = () => {
+    const btns = [];
+    if (!isRepeat) {
+      if (!ev.done) btns.push(el("button", { class: "btn", onclick: doneFlow }, "標記完成"));
+      else btns.push(el("button", { class: "btn ghost", onclick: () => write(reopen()) }, "改回未完成"));
+    } else if (ev.cat !== "course") {
+      // repeating (not classes): tick only this day's occurrence
+      const dates = ev.doneDates || [];
+      if (!dates.includes(day)) btns.push(el("button", { class: "btn", onclick: () => write(ref.update({ doneDates: [...dates, day] })) }, "這次完成"));
+      else btns.push(el("button", { class: "btn ghost", onclick: () => write(ref.update({ doneDates: dates.filter(x => x !== day) })) }, "改回未完成"));
+    }
+    btns.push(el("button", { class: "btn ghost", onclick: editFlow }, "改時間"));
+    btns.push(el("button", { class: "btn ghost", style: "color:var(--danger)", onclick: delFlow }, "刪除"));
+    btns.push(el("button", { class: "btn ghost", onclick: closeSheet }, "關閉"));
+    area.replaceChildren(el("div", { class: "row" }, btns));
+  };
+  const write = async p => { if (!ref) return fail({ code: "離線" }); try { await p; closeSheet(); } catch (e) { fail(e); } };
+
+  // Finishing a task: its deadline and every block left on it are done too, so nothing is reminded or rescheduled.
+  async function finishTask() {
+    if (!ev.taskId) return;
+    const rest = state.events.filter(e => e.taskId === ev.taskId && e.id !== ev.id && !e.done && (e.kind === "deadline" || e.kind === "block"));
+    for (const e of rest) await state.db.collection("events").doc(e.id).update({ done: true, autoDone: true });
+    await state.db.collection("tasks").doc(ev.taskId).update({ status: "done" }).catch(() => {});
+  }
+  // Reopening is the mirror image: the task is no longer finished.
+  //  - reopen a block    -> its deadline reopens too
+  //  - reopen a deadline -> the blocks that were ticked along with it reopen
+  //    (if every block was ticked by hand, the latest one reopens)
+  async function reopen() {
+    await ref.update({ done: false, autoDone: false });
+    if (!ev.taskId) return;
+    const mine = state.events.filter(e => e.taskId === ev.taskId && e.id !== ev.id && e.done);
+    let back = [];
+    if (ev.kind === "block") back = mine.filter(e => e.kind === "deadline");
+    if (ev.kind === "deadline") {
+      const blocks = mine.filter(e => e.kind === "block");
+      back = blocks.filter(e => e.autoDone);
+      if (!back.length && blocks.length) back = [blocks.sort((a, b) => (b.date + (b.start || "")).localeCompare(a.date + (a.start || "")))[0]];
+    }
+    for (const e of back) await state.db.collection("events").doc(e.id).update({ done: false, autoDone: false });
+    await state.db.collection("tasks").doc(ev.taskId).update({ status: "open" }).catch(() => {});
+  }
+  function doneFlow() {
+    const ms = elapsed();
+    if (ev.kind === "deadline" && ms < 60000) return write(ref.update({ done: true, timer: stopped() }).then(finishTask));
+    if (ev.kind !== "block" && ev.kind !== "deadline") return write(ref.update({ done: true }));
+    const others = ev.taskId && ev.kind === "block" ? state.events.filter(e => e.taskId === ev.taskId && e.kind === "block" && e.id !== ev.id && !e.done) : [];
+    const inp = el("input", { id: "actualH", type: "number", min: "0", step: "0.25", inputmode: "decimal", placeholder: "例如 1.5" });
+    // with a recorded time the viewer picks: use it, or type their own
+    let useTimer = ms >= 60000;
+    const timedH = Math.round(ms / 36e5 * 100) / 100;
+    const choose = el("div", { class: "choice" });
+    const drawChoice = () => choose.replaceChildren(
+      el("label", { class: "opt" }, el("input", { type: "radio", name: "src", id: "srcTimer", checked: useTimer, onchange: () => { useTimer = true; drawChoice(); } }),
+        el("span", {}, "用計時的時間：", el("b", {}, fmtDur(ms)), `（${timedH} 小時）`)),
+      el("label", { class: "opt" }, el("input", { type: "radio", name: "src", id: "srcOwn", checked: !useTimer, onchange: () => { useTimer = false; drawChoice(); inp.focus(); } }),
+        el("span", {}, "自己輸入")),
+      useTimer ? null : el("label", { class: "field" }, "實際花了幾小時？", inp));
+    const patch = () => {
+      const p = { done: true, timer: stopped() };
+      const v = useTimer ? timedH : parseFloat(inp.value);
+      if (!isNaN(v)) p.actualH = v;
+      return p;
+    };
+    if (ms >= 60000) drawChoice();
+    area.replaceChildren(ms >= 60000 ? choose : el("label", { class: "field" }, "實際花了幾小時？", inp),
+      others.length ? el("p", { style: "margin:0;font-size:13px;color:var(--muted)" }, `這個任務還有 ${others.length} 段沒做。如果已經整個做完，選「整個任務完成」，剩下的時段和截止日會一起勾掉。`) : null,
+      el("div", { class: "row" },
+        others.length
+          ? [el("button", { class: "btn", onclick: () => write(ref.update(patch())) }, "這段完成"),
+             el("button", { class: "btn ghost", onclick: () => write(ref.update(patch()).then(finishTask)) }, "整個任務完成")]
+          : el("button", { class: "btn", onclick: () => write(ref.update(patch()).then(finishTask)) }, "完成"),
+        el("button", { class: "btn ghost", onclick: main }, "取消")));
+  }
+
+  function editFlow() {
+    const dIn = el("input", { id: "editDate", type: "date", value: day });
+    const sIn = el("input", { id: "editStart", type: "time", value: ev.start || "" });
+    const eIn = el("input", { id: "editEnd", type: "time", value: ev.end || "" });
+    const save = async scope => {
+      if (eIn.value && sIn.value && eIn.value <= sIn.value) { msg.textContent = "結束時間要晚於開始時間。"; msg.hidden = false; return; }
+      const patch = { start: sIn.value || null, end: eIn.value || null };
+      if (!isRepeat) return write(ref.update({ ...patch, date: dIn.value || day }));
+      if (scope === "all") return write(ref.update(patch));
+      // only this occurrence: skip it on the series, add a one-off copy
+      const copy = { ...ev, ...patch, date: dIn.value || day, repeat: null, seriesId: ev.id };
+      delete copy.id;
+      const skip = [...(ev.repeat.skip || []), day];
+      write(Promise.all([ref.update({ repeat: { ...ev.repeat, skip } }), state.db.collection("events").add(copy)]));
+    };
+    area.replaceChildren(
+      el("div", { class: "fields" },
+        el("label", { class: "field" }, "日期", dIn),
+        el("label", { class: "field" }, "開始", sIn),
+        el("label", { class: "field" }, "結束", eIn)),
+      el("div", { class: "row" },
+        isRepeat ? [el("button", { class: "btn", onclick: () => save("one") }, "只改這次"), el("button", { class: "btn ghost", onclick: () => save("all") }, "每週都改")]
+                 : el("button", { class: "btn", onclick: () => save("one") }, "儲存"),
+        el("button", { class: "btn ghost", onclick: main }, "取消")));
+  }
+
+  // Deleting a task's deadline removes the whole task: every block, the deadline, and its tasks record.
+  async function deleteTask() {
+    const all = state.events.filter(e => e.taskId === ev.taskId);
+    for (const e of all) await state.db.collection("events").doc(e.id).delete();
+    await state.db.collection("tasks").doc(ev.taskId).delete().catch(() => {});
+  }
+  function delFlow() {
+    const siblings = ev.taskId ? state.events.filter(e => e.taskId === ev.taskId && e.id !== ev.id) : [];
+    let text, buttons;
+    if (isRepeat) {
+      text = "要刪掉這次，還是整個每週重複的行程？";
+      buttons = [
+        el("button", { class: "btn danger", onclick: () => write(ref.update({ repeat: { ...ev.repeat, skip: [...(ev.repeat.skip || []), day] } })) }, "只刪這次"),
+        el("button", { class: "btn danger", onclick: () => write(ref.delete()) }, "整個刪除")];
+    } else if (ev.kind === "deadline" && siblings.length) {
+      text = `刪除「${ev.title}」的截止日，會連同它的 ${siblings.length} 段工作時段一起刪掉。刪了就救不回來。`;
+      buttons = [el("button", { class: "btn danger", onclick: () => write(deleteTask()) }, "刪除整個任務")];
+    } else if (ev.kind === "block" && siblings.length) {
+      text = `只刪這一段工作時段，還是整個任務（含截止日，共 ${siblings.length + 1} 筆）都刪？刪了就救不回來。`;
+      buttons = [
+        el("button", { class: "btn danger", onclick: () => write(ref.delete()) }, "只刪這段"),
+        el("button", { class: "btn danger", onclick: () => write(deleteTask()) }, "刪除整個任務")];
+    } else {
+      text = `確定刪除「${ev.title}」？刪了就救不回來。`;
+      buttons = [el("button", { class: "btn danger", onclick: () => write(ev.taskId ? deleteTask() : ref.delete()) }, "刪除")];
+    }
+    area.replaceChildren(el("div", { class: "confirm" }, el("div", {}, text),
+      el("div", { class: "row" }, buttons, el("button", { class: "btn ghost", onclick: main }, "取消"))));
+  }
+
+  // Every block and the deadline that share this taskId, in time order.
+  let plan = null;
+  const related = ev.taskId ? state.events.filter(e => e.taskId === ev.taskId && e.date)
+    .sort((a, b) => a.date.localeCompare(b.date) || (mins(a.start) ?? 0) - (mins(b.start) ?? 0)) : [];
+  if (related.length > 1) {
+    const t = todayStr();
+    const blocks = related.filter(e => e.kind === "block");
+    const hours = blocks.reduce((s, e) => s + (e.start && e.end ? (mins(e.end) - mins(e.start)) / 60 : 0), 0);
+    const ddl = related.find(e => e.kind === "deadline");
+    const est = (ddl && ddl.estimateH) || related.find(e => e.estimateH)?.estimateH;
+    const doneN = blocks.filter(e => e.done).length;
+    const stat = (n, unit, cls) => el("span", { class: cls || null }, el("b", {}, n), unit);
+    const sum = [stat(+hours.toFixed(1), est ? ` / ${est} 小時` : " 小時已排")];
+    if (blocks.length) sum.push(stat(`${doneN}/${blocks.length}`, " 段完成"));
+    if (ddl) {
+      const left = Math.round((parse(ddl.date) - parse(t)) / 86400000);
+      sum.push(left > 0 ? stat(left, " 天後截止", left <= 2 ? "warn" : null) : left === 0 ? stat("今天", " 截止", "warn") : stat(-left, " 天前已截止", "warn"));
+    }
+    plan = el("section", { class: "plan" },
+      el("h4", {}, "這個任務的安排"),
+      el("div", { class: "sum" }, sum),
+      el("ol", {}, related.map(e => el("li", {},
+        el("button", {
+          class: `prow${e === ev ? " cur" : ""}${e.kind === "deadline" ? " ddlrow" : ""}${e.done ? " isdone" : ""}${e.date < t ? " past" : ""}`,
+          style: `--c:${CATVAR[e.cat] || "var(--muted)"}`,
+          "aria-current": e === ev ? "true" : null,
+          onclick: () => { if (e !== ev) openSheet(e, e.date); }
+        },
+          el("i", { "aria-hidden": "true" }),
+          el("span", { class: "info" },
+            el("span", { class: "pd" }, `${fmtMD(e.date)} 週${WD[parse(e.date).getDay()]}`),
+            el("span", { class: "pt" }, e.kind === "deadline" ? `截止 ${e.start || "整天"}` : `${e.start || ""}–${e.end || ""}${e.part ? " · 第 " + e.part + " 段" : ""}`)),
+          e.done ? el("span", { class: "ok" }, "已完成") : el("span", {}))))));
+  }
+
+  main();
+  box.style.setProperty("--c", ev.kind === "deadline" ? "var(--danger)" : (CATVAR[ev.cat] || "var(--muted)"));
+  const kicker = `${CAT[ev.cat] || "未分類"}的${kindName}${ev.part ? "（" + ev.part + "）" : ""}`;
+  box.replaceChildren(el("div", { class: "head" }, el("span", { class: "kicker" }, el("i", { class: "dot", style: "background:var(--c)" }), kicker), el("h3", {}, ev.title || "(未命名)")), timerBox, details, plan, area, msg);
+  document.getElementById("scrim").hidden = false;
+  document.getElementById("sheet").hidden = false;
+}
+
+// ---------- background ----------
+const PRESETS = {
+  mist:   { name: "霧藍", css: "linear-gradient(160deg, #a9c1dc 0%, #dcd3ea 55%, #f1e4d8 100%)" },
+  matcha: { name: "抹茶", css: "linear-gradient(150deg, #b5cfae 0%, #e4ead0 50%, #c3d9d6 100%)" },
+  dusk:   { name: "黃昏", css: "linear-gradient(165deg, #f2c3ad 0%, #d6b6d8 50%, #9db2d9 100%)" },
+  night:  { name: "夜空", css: "linear-gradient(160deg, #1b2233 0%, #2b3452 50%, #4a3d5e 100%)" },
+  sea:    { name: "海", css: "radial-gradient(120% 80% at 20% 10%, #bfe6ef 0%, #7fb6d6 45%, #3d6f9e 100%)" },
+};
+let look = null;
+try { look = JSON.parse(localStorage.getItem("look") || "null"); } catch {}
+// Photo backgrounds: "/_blob/<id>" needs the browser to send cookies to the artifact frame.
+// Some apps (e.g. a Safari "Add to Dock" web app) don't, so the photo fails there.
+// Backup: a compressed copy of the photo is kept in db docs bgcache/<assetId>-<i>,
+// and the page falls back to it when the direct link doesn't load.
+const CHUNK = 180000;           // chars per db doc (docs max 256 KiB)
+let bgToken = 0;
+function setBg(css) { document.getElementById("bgLayer").style.backgroundImage = css; }
+function canLoad(src) {
+  return new Promise(ok => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = src; });
+}
+function applyLook(l) {
+  look = l || { preset: "mist" };
+  try { localStorage.setItem("look", JSON.stringify(look)); } catch {}
+  const token = ++bgToken;
+  if (!look.assetId) { setBg((PRESETS[look.preset] || PRESETS.mist).css); return; }
+  const url = `/_blob/${look.assetId}`;
+  let cached = null;
+  try { const c = JSON.parse(localStorage.getItem("bgCopy") || "null"); if (c && c.id === look.assetId) cached = c.data; } catch {}
+  if (cached) setBg(`url("${cached}")`);
+  else if (!document.getElementById("bgLayer").style.backgroundImage) setBg(PRESETS.mist.css);
+  canLoad(url).then(async okDirect => {
+    if (token !== bgToken) return;
+    if (okDirect) { setBg(`url("${url}")`); ensureBackup(look.assetId, url); return; }
+    const data = cached || await readBackup(look);
+    if (token !== bgToken) return;
+    if (data) setBg(`url("${data}")`);
+  });
+}
+async function readBackup(l) {
+  if (!state.db || !l.backup) return null;
+  try {
+    const parts = await Promise.all(Array.from({ length: l.backup }, (_, i) => state.db.doc(`bgcache/${l.assetId}-${i}`).get()));
+    if (!parts.every(p => p.exists)) return null;
+    const data = parts.map(p => p.data().d).join("");
+    try { localStorage.setItem("bgCopy", JSON.stringify({ id: l.assetId, data })); } catch {}
+    return data;
+  } catch { return null; }
+}
+// Compress the photo to a JPEG data URL (long side ≤ 1920px, under ~700 KB).
+async function compress(blob) {
+  const img = await createImageBitmap(blob);
+  for (const [side, q] of [[1920, .8], [1600, .72], [1280, .65]]) {
+    const k = Math.min(1, side / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL("image/jpeg", q);
+    if (data.length < 950000) return data;
+  }
+  return null;
+}
+let backupBusy = false;
+async function ensureBackup(assetId, src) {
+  if (backupBusy || !state.db || (look.assetId === assetId && look.backup)) return;
+  backupBusy = true;
+  try {
+    const blob = src instanceof Blob ? src : await (await fetch(src)).blob();
+    const data = await compress(blob);
+    if (!data || look.assetId !== assetId) return;
+    const n = Math.ceil(data.length / CHUNK);
+    for (let i = 0; i < n; i++) await state.db.doc(`bgcache/${assetId}-${i}`).set({ d: data.slice(i * CHUNK, (i + 1) * CHUNK) });
+    try { localStorage.setItem("bgCopy", JSON.stringify({ id: assetId, data })); } catch {}
+    await state.db.doc("settings/look").update({ backup: n });
+  } catch {} finally { backupBusy = false; }
+}
+async function dropBackup(l) {
+  if (!state.db || !l || !l.assetId || !l.backup) return;
+  for (let i = 0; i < l.backup; i++) state.db.doc(`bgcache/${l.assetId}-${i}`).delete().catch(() => {});
+}
+applyLook(look);
+
+async function saveLook(next) {
+  const prev = look;
+  applyLook(next);
+  if (!state.db) return;
+  await state.db.doc("settings/look").set(next);
+  // a replaced photo is no longer used anywhere
+  if (prev && prev.assetId && prev.assetId !== next.assetId) {
+    const assets = await window.claude.use("assets");
+    if (assets) assets.delete(prev.assetId).catch(() => {});
+    dropBackup(prev);
+  }
+}
+
+function openLook() {
+  const box = document.getElementById("sheetIn");
+  box.style.removeProperty("--c");
+  const msg = el("div", { class: "msg", hidden: true });
+  const fileIn = el("input", { id: "bgFile", type: "file", accept: "image/*", hidden: true });
+  fileIn.addEventListener("change", async () => {
+    const f = fileIn.files && fileIn.files[0];
+    if (!f) return;
+    const assets = window.claude && window.claude.use ? await window.claude.use("assets") : null;
+    if (!assets) { msg.textContent = "這裡沒辦法上傳圖片，請用電腦或手機瀏覽器打開日曆再試。"; msg.hidden = false; return; }
+    msg.textContent = "上傳中…"; msg.hidden = false; msg.style.color = "var(--muted)";
+    try {
+      const res = await assets.upload(f);
+      await saveLook({ assetId: res.id });
+      closeSheet();
+      ensureBackup(res.id, f);
+    } catch (e) { msg.style.color = ""; msg.textContent = `沒有上傳成功（${e.code || "錯誤"}）。圖片要小於 20 MB，請換一張再試。`; }
+  });
+  const tiles = Object.entries(PRESETS).map(([k, p]) => el("button", {
+    class: "look", style: `background-image:${p.css}`, "aria-pressed": !look.assetId && look.preset === k ? "true" : "false",
+    onclick: () => { saveLook({ preset: k }).catch(() => {}); closeSheet(); }
+  }, p.name));
+  if (look.assetId) tiles.unshift(el("button", { class: "look", style: `background-image:${document.getElementById("bgLayer").style.backgroundImage}`, "aria-pressed": "true", onclick: closeSheet }, "我的圖片"));
+  tiles.push(el("button", { class: "look upload", onclick: () => fileIn.click() }, look.assetId ? "換一張圖片" : "上傳自己的圖片"));
+  box.replaceChildren(
+    el("div", { class: "head" }, el("h3", {}, "換背景")),
+    el("p", { style: "margin:0;font-size:13px;color:var(--muted)" }, "選一個漸層，或上傳自己的照片。手機和電腦會用同一個背景。"),
+    el("div", { class: "looks" }, tiles), fileIn, msg,
+    el("div", { class: "row" }, el("button", { class: "btn ghost", onclick: closeSheet }, "關閉")));
+  document.getElementById("scrim").hidden = false;
+  document.getElementById("sheet").hidden = false;
+}
+document.getElementById("lookBtn").addEventListener("click", openLook);
+
+// ---------- tabs ----------
+for (const v of ["week", "month"]) document.getElementById("tab-" + v).addEventListener("click", () => {
+  state.view = v; if (v === "month") { state.monthCursor = state.monthCursor || new Date(new Date().getFullYear(), new Date().getMonth(), 1); state.selDay = state.selDay || todayStr(); }
+  try { localStorage.setItem("view", v); } catch {}
+  render();
+});
+try { const v = localStorage.getItem("view"); if (v === "week" || v === "month") state.view = v; } catch {}
+state.monthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+state.selDay = todayStr();
+render();
+
+// ---------- data ----------
+(async () => {
+  const status = document.getElementById("status");
+  const db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+  if (!db) { status.textContent = "這個檢視讀不到日曆資料。請登入 claude.ai 後用日曆連結打開。"; status.className = "status warn"; return; }
+  state.db = db;
+  let confirmed = false;
+  const timer = setTimeout(() => { if (!confirmed) { status.textContent = "暫時連不上資料，畫面可能不是最新的。"; status.className = "status warn"; } }, 10000);
+  const onErr = e => { clearTimeout(timer); status.textContent = `資料連線中斷（${e.code}），請重新打開頁面。`; status.className = "status warn"; };
+  db.collection("events").onSnapshot(snap => {
+    state.events = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!snap.metadata.fromCache) { confirmed = true; clearTimeout(timer); status.hidden = true; }
+    state.ready = true; render();
+  }, onErr);
+  db.doc("settings/look").onSnapshot(snap => {
+    if (!snap.exists) return;
+    const l = snap.data();
+    if (look && l.assetId && l.assetId === look.assetId && (l.backup || 0) !== (look.backup || 0)) { look = l; try { localStorage.setItem("look", JSON.stringify(l)); } catch {} return; }
+    applyLook(l);
+  }, () => {});
+})();
+</script>

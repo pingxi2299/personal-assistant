@@ -1,0 +1,9 @@
+.DS_Store
+__pycache__/
+*.pyc
+# 執行時的資料都在 ~/.assistant，這裡不該出現；以防萬一
+snapshot/
+queue.json
+*.env
+.env*
+.claude/settings.local.json
