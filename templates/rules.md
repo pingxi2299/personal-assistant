@@ -97,6 +97,20 @@
   "importance": "high | normal | low", "status": "open | done", "note": "", "createdAt": "ISO 時間" }
 ```
 
+### `projects`、`timelogs`（專案時間）
+專案是沒有排在日曆上、但使用者想知道花了多少時間的事（例如自己開發的 App）。
+```json
+projects/{id}: { "name": "私人助理", "folder": "/Users/…/assistant 或 null", "archived": false, "timer": { "runningSince": "ISO" } 或 null, "createdAt": "ISO" }
+timelogs/{id}: { "projectId": "…", "date": "2026-11-30", "start": "14:00", "end": "15:30", "hours": 1.5, "source": "timer | manual | claude", "note": "" }
+```
+- 計時和補記由日曆頁面的「專案」分頁寫入。使用者在 Telegram 說「今天 2 點到 4 點在弄 X」，就補一筆 `source: "manual"` 的 timelog（找不到專案就問要不要新增）
+- 同一個專案同一天重疊的記錄只算一次；「復盤」會把專案時間算進每天做了多少
+- **同步 Claude Code 的開發時間**（排程任務每天 07:30、22:30 會做；使用者說「同步專案時間」也照做）：
+  1. Bash：`python3 ~/.assistant/track.py export`，得到還沒寫進日曆的時段（JSON 陣列，每段有 `id`、`cwd`、`date`、`start`、`end`、`hours`）。空的就結束
+  2. ArtifactData 讀 `projects`。每段找 `folder` 等於 `cwd`、或 `cwd` 在 `folder` 裡面的專案（有好幾個就選 folder 最長的）。都沒有的話，新增一個專案：id 用 `p-` 加資料夾名稱（英數小寫，其他字元換成 `-`），`name` 用資料夾名稱，`folder` 用 `cwd`，`archived: false`，`timer: null`
+  3. ArtifactData `batch` 用 `set` 寫進 `timelogs`，doc_id 用時段的 `id`，`source: "claude"`（每批最多 50 筆）
+  4. Bash：`python3 ~/.assistant/track.py mark <寫好的 id…>`，下次就不會重複匯出
+
 ### `settings/look`、`bgcache`
 日曆背景設定和背景照片的備份，由頁面管理，不要動。
 

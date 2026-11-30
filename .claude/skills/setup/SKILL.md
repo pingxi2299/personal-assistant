@@ -24,6 +24,7 @@ description: 安裝私人助理（日曆 Artifact、Telegram 通知與 Telegram 
 ## 2. 執行安裝程式
 - 問使用者所在時區，建議答案 `Asia/Taipei`。
 - 用 Bash 執行：`./install.sh --calendar-url <日曆網址> --tz <時區>`
+- 問使用者要不要自動記錄用 Claude Code 開發專案的時間（建議要；只記時間和資料夾，不記內容）。要的話指令加上 `--track-claude`，它會在 `~/.claude/settings.json` 加兩個 hook。
 - 它會把程式和規則裝到 `~/.assistant`、建立 `~/.assistant/personal.md`、設定每分鐘發通知和開機自動啟動 Telegram 助理（此時還沒 token，助理會等之後才真的連上）。
 
 ## 3. 建立 Telegram bot

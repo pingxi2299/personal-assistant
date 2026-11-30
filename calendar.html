@@ -60,7 +60,7 @@ header.glass { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .top .when small { font-size: 12px; color: var(--muted); }
 .top .when strong { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .iconbtn { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
 .tabs button { border: 0; background: transparent; padding: 7px 0; border-radius: 9px; font-size: 14px; color: var(--muted); }
 .tabs button[aria-pressed="true"] { background: var(--glass-strong); color: var(--fg); font-weight: 500; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
@@ -251,6 +251,22 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
 .drow.st-miss .mk, .drow.st-moved .mk, .drow.st-late .mk, .drow.st-miss .sb, .drow.st-moved .sb, .drow.st-late .sb { color: var(--danger); }
 .drow.st-task .tt { font-weight: 500; }
 .dayhead .load.short { color: var(--danger); }
+.rvhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.btn.sm { padding: 5px 12px; font-size: 13px; }
+.pbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pbars li { display: grid; grid-template-columns: minmax(0, 7em) 1fr auto; gap: 10px; align-items: center; font-size: 13px; }
+.pbars .pn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pbars .pb { height: 10px; }
+.pbars .pb i { display: block; height: 100%; min-width: 4px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.pbars .ph { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.running .tlabel { color: var(--c-course); }
+.running .clock { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.proj { display: grid; gap: 6px; padding-bottom: 14px; }
+.proj .pname { display: flex; align-items: baseline; gap: 8px; background: none; border: 0; padding: 0; text-align: left; }
+.proj .pname .d { font-weight: 700; font-size: 17px; }
+.proj .pmeta { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tag.soft { font-size: 11px; background: var(--line); color: var(--muted); border-radius: 999px; padding: 0 8px; }
+.sheet .field input:not([type]) { width: 100%; box-sizing: border-box; }
 .rv details summary { cursor: pointer; font-size: 13px; color: var(--muted); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-strong); } }
 </style>
@@ -265,6 +281,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
     <div class="tabs" role="group" aria-label="切換檢視">
       <button id="tab-week" aria-pressed="true">7 天</button>
       <button id="tab-month" aria-pressed="false">月曆</button>
+      <button id="tab-projects" aria-pressed="false">專案</button>
       <button id="tab-review" aria-pressed="false">復盤</button>
     </div>
     <div class="legend">
@@ -286,7 +303,8 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
 const CAT = { course: "課程", work: "工作", project: "專題", personal: "個人", fun: "娛樂" };
 const CATVAR = { course: "var(--c-course)", work: "var(--c-work)", project: "var(--c-project)", personal: "var(--c-personal)", fun: "var(--c-fun)" };
 const WD = ["日", "一", "二", "三", "四", "五", "六"];
-const state = { view: "week", events: [], inbox: [], db: null, monthCursor: null, selDay: null, ready: false };
+const state = { view: "week", events: [], projects: [], logs: [], inbox: [], db: null, monthCursor: null, selDay: null, ready: false };
+const TABS = ["week", "month", "projects", "review"];
 
 // ---------- date helpers (local time only) ----------
 const pad = n => String(n).padStart(2, "0");
@@ -432,11 +450,11 @@ function renderMonth() {
 }
 
 function render() {
-  for (const v of ["week", "month", "review"]) document.getElementById("tab-" + v).setAttribute("aria-pressed", state.view === v ? "true" : "false");
+  for (const v of TABS) document.getElementById("tab-" + v).setAttribute("aria-pressed", state.view === v ? "true" : "false");
   const t = new Date();
   document.getElementById("todayDate").textContent = `${t.getMonth() + 1}月${t.getDate()}日 週${WD[t.getDay()]}`;
   const view = document.getElementById("view");
-  view.replaceChildren(...(state.view === "month" ? renderMonth() : state.view === "review" ? renderReview() : renderWeek()));
+  view.replaceChildren(...(state.view === "month" ? renderMonth() : state.view === "review" ? renderReview() : state.view === "projects" ? renderProjects() : renderWeek()));
 }
 
 // ---------- review (復盤) ----------
@@ -496,8 +514,16 @@ function reviewData(range) {
       day(d).items.push({ st: "other", ev: e, date: d, sub: h ? `花了 ${fmtDur(h * 36e5)}` : "完成" });
     }
 
+  // time logged on projects (timer, manual, Claude Code), overlaps within a project counted once
+  for (const [key, mn] of projectDayMinutes()) {
+    const [pid, d] = key.split("|"), p = state.projects.find(x => x.id === pid);
+    const h = mn / 60, x = day(d);
+    x.projH = (x.projH || 0) + h; x.workH += h;
+    x.items.push({ st: "proj", ev: { title: p ? p.name : "（已刪除的專案）" }, open: p ? () => openProject(p) : null, sub: `專案 ${fmtDur(h * 36e5)}` });
+  }
+
   const list = Object.values(days).filter(x => x.d <= t && (!from || x.d >= from)).sort((a, b) => b.d.localeCompare(a.d));
-  const order = { late: 0, miss: 1, moved: 2, done: 3, auto: 4, task: 5, other: 6 };
+  const order = { late: 0, miss: 1, moved: 2, done: 3, proj: 4, auto: 5, task: 6, other: 7 };
   // "task finished" only adds something when that day shows no block of the same task
   for (const x of list) x.items = x.items.filter(i => i.st !== "task" || !x.items.some(j => j !== i && j.ev.taskId === i.ev.taskId && ["done", "auto"].includes(j.st)));
   for (const x of list) x.items.sort((a, b) => order[a.st] - order[b.st] || (a.ev.start || "").localeCompare(b.ev.start || ""));
@@ -513,7 +539,7 @@ function reviewData(range) {
     buckets.push({ a, b, plan: xs.reduce((s, x) => s + x.plan, 0), done: xs.reduce((s, x) => s + x.donePlan, 0) });
   }
   const sum = k => list.reduce((s, x) => s + x[k], 0);
-  return { list, buckets, step, n, total: sum("total"), doneN: sum("doneN"), workH: sum("workH"),
+  return { list, buckets, step, n, total: sum("total"), doneN: sum("doneN"), workH: sum("workH"), projH: list.reduce((s, x) => s + (x.projH || 0), 0),
     late: list.reduce((s, x) => s + x.items.filter(i => i.st === "late").length, 0) };
 }
 
@@ -548,7 +574,7 @@ function barChart(d) {
   return wrap;
 }
 
-const MARK = { done: "✓", auto: "✓", task: "🏁", other: "✓", miss: "✗", moved: "✗", late: "!" };
+const MARK = { done: "✓", auto: "✓", task: "🏁", other: "✓", proj: "⏱", miss: "✗", moved: "✗", late: "!" };
 function dayCard(x) {
   const dt = parse(x.d), t = todayStr();
   const tag = x.d === t ? "今天" : x.d === ymd(addDays(new Date(), -1)) ? "昨天" : null;
@@ -562,7 +588,7 @@ function dayCard(x) {
       tag ? el("span", { class: "tag" }, tag) : null,
       sum.length ? el("span", { class: `load${x.total && x.doneN < x.total ? " short" : ""}` }, sum.join(" · ")) : null),
     el("ul", { class: "dlist" }, x.items.map(i => el("li", {},
-      el("button", { class: `drow st-${i.st}`, style: `--c:${CATVAR[i.ev.cat] || "var(--muted)"}`, onclick: () => openSheet(i.ev, i.date || i.ev.date) },
+      el("button", { class: `drow st-${i.st}`, style: `--c:${CATVAR[i.ev.cat] || "var(--muted)"}`, onclick: () => i.st === "proj" ? i.open && i.open() : openSheet(i.ev, i.date || i.ev.date) },
         el("span", { class: "mk", "aria-hidden": "true" }, MARK[i.st]),
         el("span", { class: "tt" }, i.ev.title || "(未命名)", i.ev.kind === "block" && i.ev.part && i.ev.part !== "1/1" ? el("small", {}, ` 第 ${i.ev.part} 段`) : null),
         el("span", { class: "sb" }, i.sub))))));
@@ -592,7 +618,7 @@ function renderReview() {
   const kpi = (k, v, unit, sub, warn) => el("div", { class: "kpi" }, el("span", { class: "k" }, k), el("span", { class: "v" }, v, unit ? el("small", {}, unit) : null), sub ? el("span", { class: `s${warn ? " warn" : ""}` }, sub) : null);
   const kpis = el("div", { class: "kpis" },
     kpi("排的工作做完了", rate == null ? "—" : `${Math.round(rate * 100)}`, rate == null ? null : "%", `${d.doneN} / ${d.total} 段`, missN > 0),
-    kpi("一共做了", hrs(d.workH), "小時", activeDays ? `${activeDays} 天有做事` : "還沒有完成的時段"));
+    kpi("一共做了", hrs(d.workH), "小時", activeDays ? `${activeDays} 天有做事${d.projH ? `，專案佔 ${hrs(d.projH)} 小時` : ""}` : "還沒有完成的時段"));
 
   const chartBox = el("section", { class: "rv glass" },
     el("h2", {}, d.step === 1 ? "每天排的工作做完多少" : "每週排的工作做完多少"),
@@ -603,9 +629,187 @@ function renderReview() {
         el("tbody", {}, d.buckets.filter(b => b.plan).map(b => el("tr", {},
           el("td", {}, d.step === 1 ? `${fmtMD(b.a)} 週${WD[parse(b.a).getDay()]}` : `${fmtMD(b.a)}–${fmtMD(b.b)}`),
           el("td", { class: "num" }, `${hrs(b.plan)} 小時`), el("td", { class: "num" }, `${hrs(b.done)} 小時`)))))),
-    el("p", { class: "hint" }, "時數用你填的實際時間（或計時）；沒填的就用排定的時段長度。上課、寫手帳這類固定行程不算在工作時數裡。"));
+    el("p", { class: "hint" }, "時數用你填的實際時間（或計時）；沒填的就用排定的時段長度。專案的時間（計時、補記、Claude 自動記錄）也算進每天做了多少，但不算在排的工作裡。上課、寫手帳這類固定行程不算在工作時數裡。"));
 
   return [el("section", { class: "rv glass" }, ranges, el("p", { class: "headline" }, headline), kpis), chartBox, ...d.list.map(dayCard)];
+}
+
+// ---------- projects (專案) ----------
+// Time that was never scheduled: a project gets time from its timer, from entries added
+// afterwards, and from Claude Code sessions in its folder (written by the sync task).
+// projects/{id}: { name, folder, archived, timer: { runningSince } | null, createdAt }
+// timelogs/{id}: { projectId, date, start, end, hours, source: "timer" | "manual" | "claude", note }
+const SRC = { timer: "計時", manual: "補記", claude: "Claude" };
+// minutes per "projectId|date", overlapping entries of one project merged
+function projectDayMinutes() {
+  const groups = new Map();
+  for (const l of state.logs) {
+    if (!l.projectId || !l.date || !l.start || !l.end) continue;
+    const k = `${l.projectId}|${l.date}`;
+    (groups.get(k) || groups.set(k, []).get(k)).push([mins(l.start), Math.max(mins(l.end), mins(l.start))]);
+  }
+  const out = new Map();
+  for (const [k, iv] of groups) {
+    iv.sort((a, b) => a[0] - b[0]);
+    let total = 0, [a, b] = iv[0];
+    for (const [c, d] of iv.slice(1)) { if (c <= b) b = Math.max(b, d); else { total += b - a; [a, b] = [c, d]; } }
+    out.set(k, total + b - a);
+  }
+  return out;
+}
+function projectStats() {
+  const t = todayStr(), from = ymd(addDays(new Date(), -6)), st = {};
+  for (const [k, mn] of projectDayMinutes()) {
+    const [pid, d] = k.split("|"), x = st[pid] = st[pid] || { week: 0, total: 0, last: null };
+    x.total += mn / 60;
+    if (d >= from && d <= t) x.week += mn / 60;
+    if (!x.last || d > x.last) x.last = d;
+  }
+  return st;
+}
+const hmNow = () => { const n = new Date(); return `${pad(n.getHours())}:${pad(n.getMinutes())}`; };
+async function stopTimer(p) {
+  const since = new Date(p.timer.runningSince), end = new Date();
+  const logs = [];
+  // split at midnight so every entry belongs to one day
+  for (let a = since; a < end;) {
+    const midnight = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1);
+    const b = end < midnight ? end : new Date(midnight - 60000);
+    const s = `${pad(a.getHours())}:${pad(a.getMinutes())}`, e = `${pad(b.getHours())}:${pad(b.getMinutes())}`;
+    if (b - a >= 60000) logs.push({ projectId: p.id, date: ymd(a), start: s, end: e, hours: Math.round((b - a) / 36e3) / 100, source: "timer", createdAt: new Date().toISOString() });
+    a = midnight;
+  }
+  for (const l of logs) await state.db.collection("timelogs").add(l);
+  await state.db.collection("projects").doc(p.id).update({ timer: null });
+}
+async function startTimer(p) {
+  for (const q of state.projects.filter(q => q.timer && q.timer.runningSince && q.id !== p.id)) await stopTimer(q);
+  await state.db.collection("projects").doc(p.id).update({ timer: { runningSince: new Date().toISOString() } });
+}
+function runningClock(p) {
+  return el("span", { class: "clock", "data-since": p.timer.runningSince }, fmtDur(Date.now() - Date.parse(p.timer.runningSince), true));
+}
+setInterval(() => { for (const c of document.querySelectorAll("[data-since]")) c.textContent = fmtDur(Date.now() - Date.parse(c.dataset.since), true); }, 1000);
+
+function renderProjects() {
+  const st = projectStats();
+  const live = state.projects.filter(p => !p.archived).sort((a, b) => ((st[b.id] || {}).last || b.createdAt || "").localeCompare((st[a.id] || {}).last || a.createdAt || ""));
+  const archived = state.projects.filter(p => p.archived);
+  const running = state.projects.find(p => p.timer && p.timer.runningSince);
+  const week = live.map(p => ({ p, h: (st[p.id] || {}).week || 0 })).filter(x => x.h > 0).sort((a, b) => b.h - a.h);
+  const weekTotal = week.reduce((s, x) => s + x.h, 0), max = Math.max(...week.map(x => x.h), 0.01);
+  const act = async f => { try { await f(); } catch (e) { alert(`沒有存到（${(e && e.code) || "錯誤"}），請再試一次。`); } };
+  const out = [];
+
+  out.push(el("section", { class: "rv glass" },
+    el("div", { class: "rvhead" }, el("h2", {}, "專案"), el("button", { class: "btn ghost sm", onclick: () => openProjectForm() }, "＋ 新增專案")),
+    el("p", { class: "headline" }, weekTotal ? `這 7 天花了 ${hrs(weekTotal)} 小時在專案上。` : live.length ? "這 7 天還沒有記錄到專案時間。" : "還沒有專案。"),
+    week.length ? el("ul", { class: "pbars" }, week.map(x => el("li", {},
+      el("span", { class: "pn" }, x.p.name),
+      el("span", { class: "pb", "aria-hidden": "true" }, el("i", { style: `width:${x.h / max * 100}%` })),
+      el("span", { class: "ph" }, `${hrs(x.h)} 小時`)))) : null,
+    !live.length ? el("p", { class: "hint" }, "專案是沒有排在日曆上、但你想知道花了多少時間的事，例如自己開發的 App。按「開始」計時，忘了按可以事後補記；設定資料夾的話，用 Claude Code 在那個資料夾開發的時間會自動記進來。") : null));
+
+  if (running) out.push(el("section", { class: "rv glass running" },
+    el("div", { class: "rvhead" }, el("span", { class: "tlabel" }, "正在做：", el("b", {}, running.name)), runningClock(running)),
+    el("div", { class: "row" }, el("button", { class: "btn", onclick: () => act(() => stopTimer(running)) }, "停止"))));
+
+  for (const p of live) {
+    const x = st[p.id] || {}, on = running && running.id === p.id;
+    const meta = [`這 7 天 ${hrs(x.week || 0)} 小時`, `累計 ${hrs(x.total || 0)} 小時`];
+    if (x.last) meta.push(`上次 ${fmtMD(x.last)}`);
+    out.push(el("section", { class: "day glass proj" },
+      el("button", { class: "pname", onclick: () => openProject(p) },
+        el("span", { class: "d" }, p.name), p.folder ? el("span", { class: "tag soft" }, "Claude 自動記錄") : null),
+      el("div", { class: "pmeta" }, meta.join(" · ")),
+      el("div", { class: "row" },
+        on ? el("button", { class: "btn", onclick: () => act(() => stopTimer(p)) }, "停止")
+           : el("button", { class: "btn", onclick: () => act(() => startTimer(p)) }, "開始"),
+        el("button", { class: "btn ghost", onclick: () => openLogForm(p) }, "補記"))));
+  }
+  if (archived.length) out.push(el("details", { class: "rv glass" }, el("summary", {}, `已封存的專案（${archived.length}）`),
+    el("ul", { class: "dlist" }, archived.map(p => el("li", {}, el("button", { class: "drow", onclick: () => openProject(p) },
+      el("span", { class: "mk" }, ""), el("span", { class: "tt" }, p.name), el("span", { class: "sb" }, `累計 ${hrs((st[p.id] || {}).total || 0)} 小時`)))))));
+  return out;
+}
+
+function showSheet(...kids) {
+  const box = document.getElementById("sheetIn");
+  box.style.setProperty("--c", "var(--accent)");
+  box.replaceChildren(...kids);
+  document.getElementById("scrim").hidden = false;
+  document.getElementById("sheet").hidden = false;
+}
+function openProjectForm(p) {
+  const name = el("input", { id: "projName", value: p ? p.name : "", placeholder: "例如：私人助理" });
+  const folder = el("input", { id: "projFolder", value: p ? p.folder || "" : "", placeholder: "例如 /Users/你/code/my-app（可以不填）" });
+  const msg = el("div", { class: "msg", hidden: true });
+  const save = async () => {
+    const data = { name: name.value.trim(), folder: folder.value.trim().replace(/\/+$/, "") || null };
+    if (!data.name) { msg.textContent = "請填專案名稱。"; msg.hidden = false; return; }
+    try {
+      if (p) await state.db.collection("projects").doc(p.id).update(data);
+      else await state.db.collection("projects").add({ ...data, archived: false, timer: null, createdAt: new Date().toISOString() });
+      closeSheet();
+    } catch (e) { msg.textContent = `沒有存到（${e.code || "錯誤"}），請再試一次。`; msg.hidden = false; }
+  };
+  showSheet(el("div", { class: "head" }, el("h3", {}, p ? "編輯專案" : "新增專案")),
+    el("label", { class: "field" }, "名稱", name),
+    el("label", { class: "field" }, "Claude Code 的資料夾", folder),
+    el("p", { class: "hint", style: "margin:0" }, "填了資料夾，你用 Claude Code 在這個資料夾（或裡面的子資料夾）開發的時間，會在每天早上 7:30 和晚上 10:30 自動記進這個專案。"),
+    msg, el("div", { class: "row" }, el("button", { class: "btn", onclick: save }, "儲存"), el("button", { class: "btn ghost", onclick: closeSheet }, "取消")));
+  name.focus();
+}
+function openLogForm(p, log) {
+  const dIn = el("input", { id: "logDate", type: "date", value: log ? log.date : todayStr() });
+  const sIn = el("input", { id: "logStart", type: "time", value: log ? log.start : "" });
+  const eIn = el("input", { id: "logEnd", type: "time", value: log ? log.end : hmNow() });
+  const note = el("input", { id: "logNote", value: log ? log.note || "" : "", placeholder: "做了什麼（可以不填）" });
+  const msg = el("div", { class: "msg", hidden: true });
+  const save = async () => {
+    if (!dIn.value || !sIn.value || !eIn.value || eIn.value <= sIn.value) { msg.textContent = "請填日期，結束時間要晚於開始時間。"; msg.hidden = false; return; }
+    const data = { projectId: p.id, date: dIn.value, start: sIn.value, end: eIn.value, hours: Math.round((mins(eIn.value) - mins(sIn.value)) / 60 * 100) / 100, note: note.value.trim() };
+    try {
+      if (log) await state.db.collection("timelogs").doc(log.id).update(data);
+      else await state.db.collection("timelogs").add({ ...data, source: "manual", createdAt: new Date().toISOString() });
+      closeSheet();
+    } catch (e) { msg.textContent = `沒有存到（${e.code || "錯誤"}），請再試一次。`; msg.hidden = false; }
+  };
+  showSheet(el("div", { class: "head" }, el("span", { class: "kicker" }, p.name), el("h3", {}, log ? "修改這筆時間" : "補記時間")),
+    el("div", { class: "fields" }, el("label", { class: "field" }, "日期", dIn), el("label", { class: "field" }, "開始", sIn), el("label", { class: "field" }, "結束", eIn)),
+    el("label", { class: "field" }, "備註", note),
+    msg, el("div", { class: "row" }, el("button", { class: "btn", onclick: save }, "儲存"), el("button", { class: "btn ghost", onclick: () => log ? openProject(p) : closeSheet() }, "取消")));
+}
+function openProject(p) {
+  p = state.projects.find(x => x.id === p.id) || p;
+  const x = projectStats()[p.id] || {};
+  const logs = state.logs.filter(l => l.projectId === p.id).sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
+  const area = el("div", { style: "display:grid;gap:10px" });
+  const msg = el("div", { class: "msg", hidden: true });
+  const fail = e => { msg.textContent = `沒有存到（${(e && e.code) || "錯誤"}），請再試一次。`; msg.hidden = false; };
+  const main = () => area.replaceChildren(el("div", { class: "row" },
+    el("button", { class: "btn ghost", onclick: () => openLogForm(p) }, "補記"),
+    el("button", { class: "btn ghost", onclick: () => openProjectForm(p) }, "改名稱／資料夾"),
+    el("button", { class: "btn ghost", onclick: async () => { try { await state.db.collection("projects").doc(p.id).update({ archived: !p.archived }); closeSheet(); } catch (e) { fail(e); } } }, p.archived ? "取消封存" : "封存"),
+    el("button", { class: "btn ghost", style: "color:var(--danger)", onclick: () => area.replaceChildren(el("div", { class: "confirm" },
+      el("div", {}, `刪除「${p.name}」和它的 ${logs.length} 筆時間記錄？刪了就救不回來。只是暫時不做的話，用「封存」就好。`),
+      el("div", { class: "row" },
+        el("button", { class: "btn danger", onclick: async () => { try { for (const l of logs) await state.db.collection("timelogs").doc(l.id).delete(); await state.db.collection("projects").doc(p.id).delete(); closeSheet(); } catch (e) { fail(e); } } }, "刪除專案"),
+        el("button", { class: "btn ghost", onclick: main }, "取消")))) }, "刪除"),
+    el("button", { class: "btn ghost", onclick: closeSheet }, "關閉")));
+  main();
+  showSheet(el("div", { class: "head" }, el("span", { class: "kicker" }, "專案"), el("h3", {}, p.name)),
+    el("dl", {},
+      el("dt", {}, "這 7 天"), el("dd", {}, `${hrs(x.week || 0)} 小時`),
+      el("dt", {}, "累計"), el("dd", {}, `${hrs(x.total || 0)} 小時`),
+      el("dt", {}, "資料夾"), el("dd", {}, p.folder || "沒有設定（不會自動記錄 Claude Code 的時間）")),
+    el("section", { class: "plan" }, el("h4", {}, `時間記錄（${logs.length}）`),
+      logs.length ? el("ol", {}, logs.slice(0, 30).map(l => el("li", {},
+        el("button", { class: "prow", onclick: () => openLogForm(p, l) },
+          el("i", { "aria-hidden": "true", style: "background:var(--accent)" }),
+          el("span", { class: "info" }, el("span", { class: "pd" }, `${fmtMD(l.date)} 週${WD[parse(l.date).getDay()]}`), el("span", { class: "pt" }, `${l.start}–${l.end}${l.note ? " · " + l.note : ""}`)),
+          el("span", { class: "ok", style: "color:var(--muted)" }, `${SRC[l.source] || ""} ${hrs(l.hours || 0)}h`))))) : el("p", { class: "hint", style: "margin:0" }, "還沒有記錄。")),
+    area, msg);
 }
 
 // ---------- sheet ----------
@@ -1008,12 +1212,12 @@ function openLook() {
 document.getElementById("lookBtn").addEventListener("click", openLook);
 
 // ---------- tabs ----------
-for (const v of ["week", "month", "review"]) document.getElementById("tab-" + v).addEventListener("click", () => {
+for (const v of TABS) document.getElementById("tab-" + v).addEventListener("click", () => {
   state.view = v; if (v === "month") { state.monthCursor = state.monthCursor || new Date(new Date().getFullYear(), new Date().getMonth(), 1); state.selDay = state.selDay || todayStr(); }
   try { localStorage.setItem("view", v); } catch {}
   render();
 });
-try { const v = localStorage.getItem("view"); if (v === "week" || v === "month" || v === "review") state.view = v; } catch {}
+try { const v = localStorage.getItem("view"); if (TABS.includes(v)) state.view = v; } catch {}
 try { const r = localStorage.getItem("reviewRange"); if (["7", "30", "all"].includes(r)) state.reviewRange = r; } catch {}
 state.monthCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 state.selDay = todayStr();
@@ -1033,6 +1237,8 @@ render();
     if (!snap.metadata.fromCache) { confirmed = true; clearTimeout(timer); status.hidden = true; }
     state.ready = true; render();
   }, onErr);
+  db.collection("projects").onSnapshot(snap => { state.projects = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
+  db.collection("timelogs").onSnapshot(snap => { state.logs = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.doc("settings/look").onSnapshot(snap => {
     if (!snap.exists) return;
     const l = snap.data();

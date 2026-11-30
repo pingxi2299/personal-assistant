@@ -19,5 +19,6 @@ description: 每天 22:30 檢查今天沒完成的工作時段，自動挪到空
    「🌙 今晚檢查：\n✅ 移動：作業 HW5 第 2/2 段 → 11/21（六）13:00–16:00\n⚠️ 塞不下：期末報告 還缺 2 小時，明天找助理 session 討論」
    全部都完成就傳一則簡短的「🌙 今天的工作時段都完成了，辛苦了！」
 4. 重建通知：`python3 ~/.assistant/notify.py clear`，再用 ArtifactData list events（limit 1000，out_dir "{{HOME}}/.assistant/snapshot"），然後 `python3 ~/.assistant/notify.py build`。
+5. 照 ~/.assistant/rules.md「同步 Claude Code 的開發時間」的四步，同步專案時間。
 
-最後用兩三句話回報做了什麼。不要新增或刪除任何事件，也不要改 tasks 集合。如果 `notify.py say` 回報找不到 token 或 chat id，就跳過傳訊，只做其他步驟。
+最後用兩三句話回報做了什麼。不要新增或刪除任何事件，也不要改 tasks 集合（專案時間的同步除外）。如果 `notify.py say` 回報找不到 token 或 chat id，就跳過傳訊，只做其他步驟。

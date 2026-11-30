@@ -4,6 +4,7 @@
 #
 #   ./install.sh --calendar-url https://claude.ai/artifact/XXXX [--tz Asia/Taipei]
 #   ./install.sh                  # 之後更新：沿用上次的設定
+#   ./install.sh --track-claude   # 另外打開「自動記錄 Claude Code 開發時間」（寫進 ~/.claude/settings.json 的 hooks）
 #
 # 測試用：ASSISTANT_HOME=/tmp/fakehome ./install.sh --no-launchd ...
 set -euo pipefail
@@ -13,6 +14,7 @@ TARGET_HOME="${ASSISTANT_HOME:-$HOME}"
 DATA="$TARGET_HOME/.assistant"
 CONFIG="$DATA/config.json"
 LOAD_LAUNCHD=1
+TRACK=0
 URL=""
 TZNAME=""
 
@@ -21,6 +23,7 @@ while (( $# )); do
     --calendar-url) URL="$2"; shift 2 ;;
     --tz) TZNAME="$2"; shift 2 ;;
     --no-launchd) LOAD_LAUNCHD=0; shift ;;
+    --track-claude) TRACK=1; shift ;;
     -h|--help) sed -n '2,9p' "$0"; exit 0 ;;
     *) echo "看不懂的參數：$1" >&2; exit 1 ;;
   esac
@@ -82,6 +85,7 @@ T="$REPO/templates"
 render "$T/rules.md" "$DATA/rules.md" >/dev/null
 if [[ ! -f "$DATA/personal.md" ]]; then cp "$T/personal.md" "$DATA/personal.md"; say "建立了 ~/.assistant/personal.md（你的個人設定）"; fi
 cp "$REPO/notify/notify.py" "$DATA/notify.py"
+cp "$REPO/notify/track.py" "$DATA/track.py"
 render "$T/telegram/CLAUDE.md" "$DATA/telegram/CLAUDE.md" >/dev/null
 render "$T/telegram/settings.json" "$DATA/telegram/.claude/settings.json" >/dev/null
 render "$T/telegram/start.sh" "$DATA/telegram/start.sh" >/dev/null
@@ -102,6 +106,23 @@ for name in assistant-notify assistant-telegram; do
     say "已啟動 $LABEL.$name"
   fi
 done
+
+# ---------- 自動記錄 Claude Code 的開發時間（選用） ----------
+if (( TRACK )); then
+  SETTINGS="$TARGET_HOME/.claude/settings.json" HOOK_CMD="$PYTHON $DATA/track.py log" "$PYTHON" - <<'PY'
+import json, os, pathlib
+p = pathlib.Path(os.environ["SETTINGS"]); cmd = os.environ["HOOK_CMD"]
+p.parent.mkdir(parents=True, exist_ok=True)
+d = json.loads(p.read_text()) if p.exists() and p.read_text().strip() else {}
+hooks = d.setdefault("hooks", {})
+for event in ("UserPromptSubmit", "Stop"):
+    groups = hooks.setdefault(event, [])
+    if not any(h.get("command", "").endswith("track.py log") for g in groups for h in g.get("hooks", [])):
+        groups.append({"hooks": [{"type": "command", "command": cmd}]})
+p.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+PY
+  say "已打開 Claude Code 開發時間的自動記錄（只記時間和資料夾）"
+fi
 
 say "完成。日曆：$URL　時區：$TZNAME"
 [[ -f "$TARGET_HOME/.config/assistant/telegram.env" ]] || print -- "  下一步：在終端機執行 $REPO/scripts/save-token.sh 存 Telegram bot token"
