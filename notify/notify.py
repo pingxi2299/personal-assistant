@@ -40,7 +40,7 @@ DIGEST_AT = "08:00"
 DDL_EVE_AT = "20:00"    # 截止前一天 20:00
 DDL_LEAD_H = 3          # 截止前 3 小時
 WD = "一二三四五六日"
-CAT = {"course": "課程", "work": "打工", "project": "專題", "personal": "個人"}
+CAT = {"course": "課程", "work": "工作", "project": "專題", "personal": "個人", "fun": "娛樂"}
 
 
 # ---------- 基本工具 ----------
