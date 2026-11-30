@@ -106,17 +106,28 @@ li:first-child > .item { border-top: 0; }
 .overdue h2 { font-size: 13px; color: var(--danger); margin: 0 0 4px; font-weight: 700; }
 
 /* month */
-.month { padding: 14px; display: grid; gap: 10px; }
+.month { padding: 14px 8px; display: grid; gap: 10px; }
 .mhead { display: flex; align-items: center; justify-content: space-between; }
 .mhead .m { font-weight: 700; font-size: 17px; }
 .mhead button { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; width: 34px; height: 34px; font-size: 17px; }
-.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 2px; row-gap: 0; }
+.grid .cell { border-top: 1px solid var(--line); border-radius: 0; }
 .grid .wd { text-align: center; font-size: 12px; color: var(--muted); }
-.cell { min-height: 54px; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 5px 4px; display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.cell { min-height: 92px; min-width: 0; background: transparent; border: 0; padding: 3px 1px 5px; display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
 .cell.other { opacity: .35; }
 .cell.today .n { background: var(--accent); color: var(--accent-ink); }
-.cell[aria-pressed="true"] { background: var(--glass-strong); border-color: var(--glass-line); }
-.cell .n { font-size: 14px; font-variant-numeric: tabular-nums; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; }
+.cell[aria-pressed="true"] { background: var(--glass-strong); border-radius: 8px; }
+@media (hover: hover) { .cell:hover { background: var(--hover); border-radius: 8px; } }
+.cell .n { font-size: 13px; font-variant-numeric: tabular-nums; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; align-self: center; }
+/* event names inside a month cell: tinted chip in the category color, text in normal ink */
+.chips { display: grid; gap: 2px; min-width: 0; }
+.chip { --c: var(--muted); display: block; min-width: 0; font-size: 10.5px; line-height: 1.35; padding: 1px 3px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: clip; text-align: left; color: var(--fg);
+  background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: inset 2px 0 0 var(--c); }
+.chip.k-fixed { background: color-mix(in srgb, var(--c) 34%, transparent); }
+.chip.k-deadline { background: transparent; box-shadow: inset 0 0 0 1px var(--danger); color: var(--danger); font-weight: 700; }
+.chip.isdone { opacity: .45; text-decoration: line-through; }
+.chip.more { background: none; box-shadow: none; color: var(--muted); padding-left: 3px; }
+@media (min-width: 520px) { .chip { font-size: 11.5px; padding: 1px 4px; } .cell { min-height: 104px; } }
 .cell .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
 .cell .dots .dot { width: 6px; height: 6px; }
 .cell .dots .ddl { background: transparent; border: 1.5px solid var(--danger); box-sizing: border-box; }
@@ -395,16 +406,20 @@ function renderMonth() {
     const d = addDays(start, i), day = ymd(d);
     if (i >= 35 && d.getMonth() !== cur.getMonth()) break;
     const items = itemsOn(day);
-    const cats = [...new Set(items.filter(e => e.kind !== "deadline").map(e => e.cat))];
-    const ddl = items.filter(e => e.kind === "deadline").length;
+    // what matters most gets the few visible slots: deadlines, then one-off things still to do,
+    // then classes and daily routines, finished things last (each group in time order)
+    const rank = e => isDoneOn(e, day) ? 4 : e.kind === "deadline" ? 0 : !(e.repeat && e.repeat.weekly) ? 1 : e.cat === "course" ? 2 : 3;
+    const byRank = [...items].sort((a, b) => rank(a) - rank(b) || (mins(a.start) ?? -1) - (mins(b.start) ?? -1));
+    const MAX = 4, shown = byRank.length > MAX ? byRank.slice(0, MAX - 1) : byRank;
     grid.append(el("button", {
       class: `cell${d.getMonth() !== cur.getMonth() ? " other" : ""}${day === t ? " today" : ""}`,
       "aria-pressed": state.selDay === day ? "true" : "false",
-      "aria-label": `${d.getMonth() + 1}月${d.getDate()}日，${items.length} 項`,
+      "aria-label": `${d.getMonth() + 1}月${d.getDate()}日，${items.length ? items.map(e => e.title).join("、") : "沒有安排"}`,
       onclick: () => { state.selDay = day; render(); }
     }, el("span", { class: "n" }, d.getDate()),
-       el("span", { class: "dots" }, cats.map(c => el("i", { class: "dot", style: `background:${CATVAR[c] || "var(--muted)"}` })),
-         ddl ? el("i", { class: "dot ddl", title: `${ddl} 個截止` }) : null)));
+       el("span", { class: "chips", "aria-hidden": "true" },
+         shown.map(e => el("span", { class: `chip k-${e.kind}${isDoneOn(e, day) ? " isdone" : ""}`, style: `--c:${CATVAR[e.cat] || "var(--muted)"}` }, e.title || "(未命名)")),
+         items.length > shown.length ? el("span", { class: "chip more" }, `+${items.length - shown.length}`) : null)));
   }
   const head = el("div", { class: "mhead" },
     el("button", { "aria-label": "上個月", onclick: () => { state.monthCursor = new Date(cur.getFullYear(), cur.getMonth() - 1, 1); render(); } }, "‹"),
