@@ -397,13 +397,6 @@ function renderWeek() {
   return out;
 }
 
-// A daily routine: a non-class weekly event whose title repeats on 5 or more weekdays.
-function isRoutine(e) {
-  if (!(e.repeat && e.repeat.weekly) || e.cat === "course") return false;
-  const days = new Set(state.events.filter(x => x.title === e.title && x.repeat && x.repeat.weekly && x.date).map(x => parse(x.date).getDay()));
-  return days.size >= 5;
-}
-
 function renderMonth() {
   const cur = state.monthCursor;
   const first = new Date(cur.getFullYear(), cur.getMonth(), 1);
@@ -414,11 +407,11 @@ function renderMonth() {
   for (let i = 0; i < 42; i++) {
     const d = addDays(start, i), day = ymd(d);
     if (i >= 35 && d.getMonth() !== cur.getMonth()) break;
-    // daily routines (the same weekly event on 5+ weekdays, e.g. journaling) stay off the month grid
-    const items = itemsOn(day).filter(e => !isRoutine(e));
-    // what matters most gets the few visible slots: deadlines, then one-off things still to do,
-    // then classes and daily routines, finished things last (each group in time order)
-    const rank = e => isDoneOn(e, day) ? 4 : e.kind === "deadline" ? 0 : !(e.repeat && e.repeat.weekly) ? 1 : e.cat === "course" ? 2 : 3;
+    // the month grid is for things that happen once; weekly repeats (classes, routines) stay off it
+    const items = itemsOn(day).filter(e => !(e.repeat && e.repeat.weekly));
+    // what matters most gets the few visible slots: deadlines, then things still to do,
+    // finished things last (each group in time order)
+    const rank = e => isDoneOn(e, day) ? 2 : e.kind === "deadline" ? 0 : 1;
     const byRank = [...items].sort((a, b) => rank(a) - rank(b) || (mins(a.start) ?? -1) - (mins(b.start) ?? -1));
     const MAX = 4, shown = byRank.length > MAX ? byRank.slice(0, MAX - 1) : byRank;
     grid.append(el("button", {
