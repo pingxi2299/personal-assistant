@@ -299,6 +299,9 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
 .tc.on { background: var(--c); }
 .tc.fx { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, transparent) 0 3px, color-mix(in srgb, var(--c) 15%, transparent) 3px 6px); }
 .tc.now { box-shadow: 0 0 0 1.5px var(--accent); }
+.tgrid { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.tc.sel { background: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tsel { position: absolute; z-index: 3; left: 50%; top: -6px; transform: translate(-50%, -100%); white-space: nowrap; background: var(--glass-strong); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); border-radius: 999px; padding: 2px 10px; pointer-events: none; font-size: 13px; font-weight: 500; color: var(--accent); font-variant-numeric: tabular-nums; text-align: center; }
 .tc .dd { position: absolute; right: 1px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 1.5px var(--glass-strong); }
 @media (hover: hover) { .tc:hover { filter: brightness(.9); } }
 .tkeys { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); }
@@ -845,7 +848,7 @@ function renderTimeline() {
       grid.append(el("button", {
         class: `tc${r ? (r.solid ? " on" : " fx") : ""}${nowM >= i * 10 && nowM < i * 10 + 10 ? " now" : ""}`,
         style: r ? `--c:${CATVAR[r.cat] || "var(--muted)"}` : null, title: label, "aria-label": label,
-        onclick: () => cellTap(D, i, c)
+        "data-i": i, onclick: () => { if (grid.dataset.dragged) { delete grid.dataset.dragged; return; } cellTap(D, i, c); }
       }, c.ddl ? el("i", { class: "dd", "aria-hidden": "true" }) : null));
     }
   }
@@ -853,7 +856,56 @@ function renderTimeline() {
     el("span", {}, el("i", { style: "background:var(--c-project)" }), "做了的事"),
     el("span", {}, el("i", { style: "background:repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 4px)" }), "固定行程"),
     el("span", {}, el("i", { style: "width:6px;height:6px;border-radius:50%;background:var(--danger)" }), "截止"));
-  return [el("section", { class: "tl glass" }, head, el("div", { class: "tlbody" }, left, el("div", { style: "display:grid;gap:8px;min-width:0" }, grid, keys)))];
+  const tip = el("div", { class: "tsel", "aria-live": "polite", hidden: true });
+  gridDrag(grid, D, tip);
+  return [el("section", { class: "tl glass" }, head, el("div", { class: "tlbody" }, left, el("div", { style: "display:grid;gap:8px;min-width:0;position:relative" }, tip, grid, keys,
+    el("p", { class: "hint", style: "margin:0;font-size:11px;color:var(--muted)" }, matchMedia("(pointer: coarse)").matches ? "長按格子再拖曳，可以一次塗一段時間。" : "按住格子拖曳，可以一次塗一段時間。"))))];
+}
+// Painting a stretch of time: drag across cells, then say what it was (the entry form opens with that range).
+// Mouse: press and drag. Touch: hold a cell for a moment, then drag — a quick swipe still scrolls the page.
+function gridDrag(grid, D, tip) {
+  let a = null, b = null, on = false, hold = null, sx = 0, sy = 0;
+  const cellAt = (x, y) => { const t = document.elementFromPoint(x, y), c = t && t.closest && t.closest(".tc"); return c && grid.contains(c) ? +c.dataset.i : null; };
+  const lo = () => Math.min(a, b), hi = () => Math.max(a, b);
+  const paint = () => {
+    for (const c of grid.querySelectorAll(".tc")) c.classList.toggle("sel", on && +c.dataset.i >= lo() && +c.dataset.i <= hi());
+    tip.hidden = !on;
+    if (on) tip.textContent = `${toHM(lo() * 10)}–${toHM(hi() * 10 + 10)}（${fmtHM((hi() - lo() + 1) * 10)}）`;
+  };
+  const begin = () => { on = true; grid.classList.add("dragging"); paint(); if (navigator.vibrate) navigator.vibrate(10); };
+  const move = (x, y) => { const i = cellAt(x, y); if (i != null && i !== b) { b = i; paint(); } };
+  const reset = () => { clearTimeout(hold); on = false; a = b = null; grid.classList.remove("dragging"); paint(); };
+  const finish = () => {
+    const s = lo() * 10, e = hi() * 10 + 10;
+    grid.dataset.dragged = "1"; reset();
+    openEntryForm({ date: D, start: s, end: Math.min(e, 1439) });
+    setTimeout(() => { delete grid.dataset.dragged; }, 400);
+  };
+  // mouse
+  grid.addEventListener("mousedown", ev => {
+    const i = ev.button === 0 ? cellAt(ev.clientX, ev.clientY) : null;
+    if (i == null) return;
+    ev.preventDefault(); a = b = i;
+    const mm = e => { if (!on && cellAt(e.clientX, e.clientY) !== a) begin(); if (on) move(e.clientX, e.clientY); };
+    const mu = () => { removeEventListener("mousemove", mm); removeEventListener("mouseup", mu); if (on) finish(); else a = b = null; };
+    addEventListener("mousemove", mm); addEventListener("mouseup", mu);
+  });
+  // touch
+  grid.addEventListener("touchstart", ev => {
+    if (ev.touches.length !== 1) return reset();
+    const t = ev.touches[0], i = cellAt(t.clientX, t.clientY);
+    if (i == null) return;
+    a = b = i; sx = t.clientX; sy = t.clientY;
+    clearTimeout(hold); hold = setTimeout(begin, 280);
+  }, { passive: true });
+  grid.addEventListener("touchmove", ev => {
+    const t = ev.touches[0];
+    if (on) { ev.preventDefault(); move(t.clientX, t.clientY); }
+    else if (a != null && Math.hypot(t.clientX - sx, t.clientY - sy) > 8) reset();   // it's a scroll
+  }, { passive: false });
+  grid.addEventListener("touchend", ev => { if (on) { ev.preventDefault(); finish(); } else clearTimeout(hold); }, { passive: false });
+  grid.addEventListener("touchcancel", reset);
+  grid.addEventListener("contextmenu", ev => { if (on || a != null) ev.preventDefault(); });
 }
 function cellTap(D, i, c) {
   const seen = new Set(), recs = [];
@@ -873,11 +925,11 @@ function cellTap(D, i, c) {
 }
 // Adding or changing a timelog from the time grid. It can belong to a project, to a task
 // (a block or a deadline), or to nothing: then it has its own title and category.
-function openEntryForm({ date, start, log }) {
+function openEntryForm({ date, start, end, log }) {
   const D = log ? log.date : date, t = todayStr();
   const dIn = el("input", { id: "entryDate", type: "date", value: D, max: t });
   const sIn = el("input", { id: "entryStart", type: "time", value: log ? log.start : toHM(start) });
-  const eIn = el("input", { id: "entryEnd", type: "time", value: log ? log.end : toHM(Math.min(start + 30, 1439)) });
+  const eIn = el("input", { id: "entryEnd", type: "time", value: log ? log.end : toHM(end != null ? end : Math.min(start + 30, 1439)) });
   const projects = state.projects.filter(p => !p.archived || (log && log.projectId === p.id));
   const tasks = state.events.filter(e => !(e.repeat && e.repeat.weekly) && ((e.kind === "block" && e.date === D) || (e.kind === "deadline" && !e.done && e.date >= D) || (log && e.id === log.eventId)))
     .sort((a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")));
@@ -928,7 +980,7 @@ function openEntryForm({ date, start, log }) {
     msg, area);
 }
 // the grid follows the clock while it's open on today
-setInterval(() => { if (state.view === "timeline" && state.tlDay === todayStr() && document.getElementById("sheet").hidden) render(); }, 60000);
+setInterval(() => { if (state.view === "timeline" && state.tlDay === todayStr() && document.getElementById("sheet").hidden && !document.querySelector(".tgrid.dragging")) render(); }, 60000);
 
 // ---------- projects (專案) ----------
 // Time that was never scheduled: a project gets time from its timer, from entries added
