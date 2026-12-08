@@ -40,13 +40,25 @@
   --c-course: #4fd19c; --c-work: #ffb347; --c-project: #7fa6ff; --c-personal: #a3adbb; --c-fun: #e889cb; --fallback-bg: #1b2130; --bar-rest: rgba(255, 255, 255, .20);
   color-scheme: dark }
 
+/* window material, picked in 換背景: frost (default) / light (微透) / clear (清透).
+   Lighter materials let the background photo through; the pop-up sheet stays frosted so forms stay readable. */
+:root[data-glass="light"] { --glass: rgba(255, 255, 255, .30); --glass-header: rgba(255, 255, 255, .36); --glass-line: rgba(255, 255, 255, .50); --blur: 8px; }
+:root[data-glass="clear"] { --glass: rgba(255, 255, 255, .14); --glass-header: rgba(255, 255, 255, .20); --glass-line: rgba(255, 255, 255, .45); --blur: 2px; }
+@media (prefers-color-scheme: dark) {
+  :root[data-glass="light"]:not([data-theme="light"]) { --glass: rgba(20, 24, 34, .30); --glass-header: rgba(20, 24, 34, .36); --glass-line: rgba(255, 255, 255, .14); }
+  :root[data-glass="clear"]:not([data-theme="light"]) { --glass: rgba(20, 24, 34, .14); --glass-header: rgba(20, 24, 34, .20); --glass-line: rgba(255, 255, 255, .12); } }
+:root[data-theme="dark"][data-glass="light"] { --glass: rgba(20, 24, 34, .30); --glass-header: rgba(20, 24, 34, .36); --glass-line: rgba(255, 255, 255, .14); }
+:root[data-theme="dark"][data-glass="clear"] { --glass: rgba(20, 24, 34, .14); --glass-header: rgba(20, 24, 34, .20); --glass-line: rgba(255, 255, 255, .12); }
+/* with almost no frosting, a soft halo keeps text readable over a busy photo */
+:root[data-glass="clear"] .wrap { text-shadow: 0 0 6px var(--glass-strong), 0 0 2px var(--glass-strong); }
+
 body { background: var(--fallback-bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
 .bg { position: fixed; inset: 0; z-index: -1; background-color: var(--fallback-bg); background-size: cover; background-position: center; }
 .wrap { max-width: 600px; margin: 0 auto; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-block: 12px 56px; display: grid; gap: 14px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.glass { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); border-radius: 20px;
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(var(--blur, 22px)) saturate(1.5); backdrop-filter: blur(var(--blur, 22px)) saturate(1.5); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); border-radius: 20px;
   /* own compositing layer: stops Chromium repainting only part of the blur (dark band on hover) */
   transform: translateZ(0); isolation: isolate; }
 
@@ -1448,6 +1460,8 @@ try { look = JSON.parse(localStorage.getItem("look") || "null"); } catch {}
 // and the page falls back to it when the direct link doesn't load.
 const CHUNK = 180000;           // chars per db doc (docs max 256 KiB)
 let bgToken = 0;
+const GLASS = { frost: "毛玻璃", light: "微透", clear: "清透" };
+function applyGlass(g) { document.documentElement.dataset.glass = GLASS[g] ? g : "frost"; }
 function setBg(css) { document.getElementById("bgLayer").style.backgroundImage = css; }
 function canLoad(src) {
   return new Promise(ok => { const i = new Image(); i.onload = () => ok(true); i.onerror = () => ok(false); i.src = src; });
@@ -1455,6 +1469,7 @@ function canLoad(src) {
 function applyLook(l) {
   look = l || { preset: "mist" };
   try { localStorage.setItem("look", JSON.stringify(look)); } catch {}
+  applyGlass(look.glass);
   const token = ++bgToken;
   if (!look.assetId) { setBg((PRESETS[look.preset] || PRESETS.mist).css); return; }
   const url = `/_blob/${look.assetId}`;
@@ -1515,6 +1530,7 @@ applyLook(look);
 
 async function saveLook(next) {
   const prev = look;
+  if (prev && prev.glass && !next.glass) next = { ...next, glass: prev.glass };
   applyLook(next);
   if (!state.db) return;
   await state.db.doc("settings/look").set(next);
@@ -1550,8 +1566,20 @@ function openLook() {
   }, p.name));
   if (look.assetId) tiles.unshift(el("button", { class: "look", style: `background-image:${document.getElementById("bgLayer").style.backgroundImage}`, "aria-pressed": "true", onclick: closeSheet }, "我的圖片"));
   tiles.push(el("button", { class: "look upload", onclick: () => fileIn.click() }, look.assetId ? "換一張圖片" : "上傳自己的圖片"));
+  const glassBtns = el("div", { class: "ranges", role: "group", "aria-label": "視窗材質" });
+  const drawGlass = () => glassBtns.replaceChildren(...Object.entries(GLASS).map(([k, n]) => el("button", {
+    "aria-pressed": (look.glass || "frost") === k ? "true" : "false",
+    onclick: async () => {
+      look = { ...look, glass: k }; applyGlass(k); drawGlass();
+      try { localStorage.setItem("look", JSON.stringify(look)); } catch {}
+      if (state.db) state.db.doc("settings/look").set(look).catch(() => {});
+    }
+  }, n)));
+  drawGlass();
   box.replaceChildren(
     el("div", { class: "head" }, el("h3", {}, "換背景")),
+    el("div", { class: "field" }, "視窗材質", glassBtns,
+      el("span", { style: "font-size:12px" }, "毛玻璃最好讀字；微透和清透可以看到更多背景照片。")),
     el("p", { style: "margin:0;font-size:13px;color:var(--muted)" }, "選一個漸層，或上傳自己的照片。手機和電腦會用同一個背景。"),
     el("div", { class: "looks" }, tiles), fileIn, msg,
     el("div", { class: "row" }, el("button", { class: "btn ghost", onclick: closeSheet }, "關閉")));
@@ -1591,6 +1619,7 @@ render();
   db.doc("settings/look").onSnapshot(snap => {
     if (!snap.exists) return;
     const l = snap.data();
+    applyGlass(l.glass);
     if (look && l.assetId && l.assetId === look.assetId && (l.backup || 0) !== (look.backup || 0)) { look = l; try { localStorage.setItem("look", JSON.stringify(l)); } catch {} return; }
     applyLook(l);
   }, () => {});
