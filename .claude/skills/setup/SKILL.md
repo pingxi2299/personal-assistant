@@ -18,7 +18,7 @@ description: 安裝私人助理（日曆 Artifact、Telegram 通知與 Telegram 
 - 缺 tmux 或 bun：說明用途（tmux 讓 Telegram 助理在背景跑；bun 是 Telegram 外掛需要的），經同意後執行 `brew install tmux oven-sh/bun/bun`。沒有 Homebrew 就請使用者先到 https://brew.sh 安裝。
 
 ## 1. 發布日曆
-- 用 Artifact 工具發布這個資料夾的 `calendar.html`：`capabilities` 設為 `{"db": {}, "assets": {}}`，`icon` 用 `calendar`，不要帶 `url`（要建一個新的、屬於使用者自己的日曆）。
+- 用 claude-artifacts 的 `publish_files` 發布這個資料夾的 `calendar.html`：`files` 為 `[{"as": "index.html", "path": "<這個資料夾>/calendar.html"}]`，`title` 用「私人助理日曆」，`icon` 用 `calendar`，不要帶 `slug`（要建一個新的、屬於使用者自己的日曆）。
 - 記下結果裡的網址（`https://claude.ai/artifact/...`），之後都用它。告訴使用者：這個網址就是你的日曆，手機用 claude.ai 打開就能看，可以加到主畫面或 Dock。
 
 ## 2. 執行安裝程式
@@ -71,7 +71,7 @@ python3 ~/.assistant/notify.py say "✅ 私人助理通知設定完成"
 如果這個環境沒有排程任務工具，跟使用者說明：通知照樣會發，但在日曆頁面上做的修改要等下次跟助理說話才會同步到提醒；可以改用 Claude 桌面版的「排程任務」功能手動建立。
 
 ## 8. 第一次同步、收尾
-1. 照 `~/.assistant/rules.md` 裡「同步通知」的三步做一次（clear → ArtifactData 匯出 events → build）。
+1. 照 `~/.assistant/rules.md` 裡「同步通知」的三步做一次（clear → db_list 讀 events 再 import → build）。
 2. 告訴使用者怎麼用：
    - 在 Telegram 傳截圖或文字給 bot，助理會問幾個問題再排進日曆
    - 也可以在這個資料夾開 Claude Code 直接講

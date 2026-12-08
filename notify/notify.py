@@ -2,6 +2,7 @@
 """私人助理的 Telegram 通知。
 
   notify.py clear                 刪掉舊的日曆快照（匯出前先跑，避免已刪事件還被提醒）
+  notify.py import                從標準輸入讀日曆的 events（db_list 的結果：JSON 陣列或一行一筆），存成快照
   notify.py build [SNAPSHOT_DIR]  由日曆快照產生「待發通知清單」(queue.json)
   notify.py send                  發出已到時間的通知（launchd 每分鐘跑一次，不用 Claude）
   notify.py say "文字"            立刻傳一則訊息（給排程任務用：重排結果、每週回顧）
@@ -100,7 +101,7 @@ def send_text(text):
 
 # ---------- 讀日曆快照 ----------
 def load_events(snap_dir):
-    """讀 ArtifactData out_dir 匯出的 events/*.json。"""
+    """讀 notify.py import 存的 events/*.json。"""
     events = []
     for p in sorted((Path(snap_dir) / "events").glob("*.json")):
         raw = json.loads(p.read_text())
@@ -286,13 +287,35 @@ def cmd_clear():
         n += 1
     print(f"清掉 {n} 個舊快照檔")
 
+def cmd_import():
+    """把 db_list 讀到的 events 存成快照檔。每筆可以是 {"id", "data": {...}}，也可以是帶 id 的事件本身。"""
+    raw = sys.stdin.read().strip()
+    if not raw:
+        raise SystemExit("沒有收到資料：把 db_list 讀到的 events 用 <<'EOF' 傳進來")
+    try:
+        rows = json.loads(raw)
+        rows = rows if isinstance(rows, list) else [rows]
+    except json.JSONDecodeError:
+        rows = [json.loads(line) for line in raw.splitlines() if line.strip().startswith("{")]
+    out = SNAPSHOT / "events"
+    out.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for r in rows:
+        doc = r.get("data") if isinstance(r.get("data"), dict) else r
+        eid = r.get("id") or doc.get("id")
+        if not eid or "/" in eid:
+            continue
+        (out / f"{eid}.json").write_text(json.dumps({"id": eid, "data": doc}, ensure_ascii=False))
+        n += 1
+    print(f"存了 {n} 筆事件快照")
+
 def cmd_preview(n=20):
     for x in [x for x in read_queue() if not x.get("status")][: int(n)]:
         print(f"--- {x['at'][:16]}\n{x['text']}")
 
 if __name__ == "__main__":
     args = sys.argv[1:] or ["help"]
-    cmds = {"clear": cmd_clear, "build": cmd_build, "send": cmd_send, "say": cmd_say, "chatid": cmd_chatid, "preview": cmd_preview}
+    cmds = {"clear": cmd_clear, "import": cmd_import, "build": cmd_build, "send": cmd_send, "say": cmd_say, "chatid": cmd_chatid, "preview": cmd_preview}
     if args[0] not in cmds:
         print(__doc__)
         sys.exit(1)

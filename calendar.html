@@ -1,3 +1,8 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>私人助理日曆</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,6 +62,8 @@
 :root[data-glass="clear"] .wrap { text-shadow: 0 0 6px var(--glass-strong), 0 0 2px var(--glass-strong); }
 :root[data-glass="light"] .wrap { text-shadow: 0 1px 3px rgba(0, 0, 0, .7), 0 0 1px rgba(0, 0, 0, .5); }
 
+html, body { margin: 0; }
+[hidden]:not([hidden="until-found" i]) { display: none !important; }
 body { background: var(--fallback-bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
 .bg { position: fixed; inset: 0; z-index: -1; background-color: var(--fallback-bg); background-size: cover; background-position: center; }
 .wrap { max-width: 600px; margin: 0 auto; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); padding-block: 12px 56px; display: grid; gap: 14px; }
@@ -330,7 +337,8 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
 .dayhead .tlbtn { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; padding: 0 9px; font-size: 12px; flex: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-strong); } }
 </style>
-
+</head>
+<body>
 <div class="bg" id="bgLayer" aria-hidden="true"></div>
 <div class="wrap">
   <header class="glass">
@@ -1630,3 +1638,5 @@ render();
   }, () => {});
 })();
 </script>
+</body>
+</html>
