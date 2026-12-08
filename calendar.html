@@ -42,15 +42,20 @@
 
 /* window material, picked in 換背景: frost (default) / light (微透) / clear (清透).
    Lighter materials let the background photo through; the pop-up sheet stays frosted so forms stay readable. */
-:root[data-glass="light"] { --glass: rgba(255, 255, 255, .20); --glass-header: rgba(255, 255, 255, .26); --glass-line: rgba(255, 255, 255, .50); --blur: 4px; }
+/* 微透: almost fully see-through with a slight darkening, so the photo shows; light text on it in both themes */
+:root[data-glass="light"], :root[data-glass="light"]:not([data-theme="light"]), :root[data-theme="dark"][data-glass="light"] {
+  --glass-strong: rgba(28, 32, 44, .82); --hover: rgba(255, 255, 255, .10);
+  --glass-shadow: 0 4px 18px rgba(0, 0, 0, .18); --line: rgba(255, 255, 255, .16);
+  --fg: #f4f6fa; --muted: #d0d6e0; --accent: #8fb2ff; --accent-ink: #0d1424; --danger: #ff7a88; --danger-soft: rgba(255, 107, 122, .18);
+  --c-course: #4fd19c; --c-work: #ffb347; --c-project: #7fa6ff; --c-personal: #b9c2cf; --c-fun: #e889cb; --bar-rest: rgba(255, 255, 255, .28);
+  --glass: rgba(0, 0, 0, .16); --glass-header: rgba(0, 0, 0, .20); --glass-line: rgba(255, 255, 255, .22); --blur: 0px; color-scheme: dark }
 :root[data-glass="clear"] { --glass: rgba(255, 255, 255, .10); --glass-header: rgba(255, 255, 255, .14); --glass-line: rgba(255, 255, 255, .45); --blur: 1px; }
 @media (prefers-color-scheme: dark) {
-  :root[data-glass="light"]:not([data-theme="light"]) { --glass: rgba(20, 24, 34, .20); --glass-header: rgba(20, 24, 34, .26); --glass-line: rgba(255, 255, 255, .14); }
   :root[data-glass="clear"]:not([data-theme="light"]) { --glass: rgba(20, 24, 34, .10); --glass-header: rgba(20, 24, 34, .14); --glass-line: rgba(255, 255, 255, .12); } }
-:root[data-theme="dark"][data-glass="light"] { --glass: rgba(20, 24, 34, .20); --glass-header: rgba(20, 24, 34, .26); --glass-line: rgba(255, 255, 255, .14); }
 :root[data-theme="dark"][data-glass="clear"] { --glass: rgba(20, 24, 34, .10); --glass-header: rgba(20, 24, 34, .14); --glass-line: rgba(255, 255, 255, .12); }
 /* with almost no frosting, a soft halo keeps text readable over a busy photo */
-:root[data-glass="light"] .wrap, :root[data-glass="clear"] .wrap { text-shadow: 0 0 6px var(--glass-strong), 0 0 2px var(--glass-strong); }
+:root[data-glass="clear"] .wrap { text-shadow: 0 0 6px var(--glass-strong), 0 0 2px var(--glass-strong); }
+:root[data-glass="light"] .wrap { text-shadow: 0 1px 3px rgba(0, 0, 0, .55); }
 
 body { background: var(--fallback-bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
 .bg { position: fixed; inset: 0; z-index: -1; background-color: var(--fallback-bg); background-size: cover; background-position: center; }
