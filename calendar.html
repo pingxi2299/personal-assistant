@@ -42,15 +42,15 @@
 
 /* window material, picked in 換背景: frost (default) / light (微透) / clear (清透).
    Lighter materials let the background photo through; the pop-up sheet stays frosted so forms stay readable. */
-:root[data-glass="light"] { --glass: rgba(255, 255, 255, .30); --glass-header: rgba(255, 255, 255, .36); --glass-line: rgba(255, 255, 255, .50); --blur: 8px; }
-:root[data-glass="clear"] { --glass: rgba(255, 255, 255, .14); --glass-header: rgba(255, 255, 255, .20); --glass-line: rgba(255, 255, 255, .45); --blur: 2px; }
+:root[data-glass="light"] { --glass: rgba(255, 255, 255, .20); --glass-header: rgba(255, 255, 255, .26); --glass-line: rgba(255, 255, 255, .50); --blur: 4px; }
+:root[data-glass="clear"] { --glass: rgba(255, 255, 255, .10); --glass-header: rgba(255, 255, 255, .14); --glass-line: rgba(255, 255, 255, .45); --blur: 1px; }
 @media (prefers-color-scheme: dark) {
-  :root[data-glass="light"]:not([data-theme="light"]) { --glass: rgba(20, 24, 34, .30); --glass-header: rgba(20, 24, 34, .36); --glass-line: rgba(255, 255, 255, .14); }
-  :root[data-glass="clear"]:not([data-theme="light"]) { --glass: rgba(20, 24, 34, .14); --glass-header: rgba(20, 24, 34, .20); --glass-line: rgba(255, 255, 255, .12); } }
-:root[data-theme="dark"][data-glass="light"] { --glass: rgba(20, 24, 34, .30); --glass-header: rgba(20, 24, 34, .36); --glass-line: rgba(255, 255, 255, .14); }
-:root[data-theme="dark"][data-glass="clear"] { --glass: rgba(20, 24, 34, .14); --glass-header: rgba(20, 24, 34, .20); --glass-line: rgba(255, 255, 255, .12); }
+  :root[data-glass="light"]:not([data-theme="light"]) { --glass: rgba(20, 24, 34, .20); --glass-header: rgba(20, 24, 34, .26); --glass-line: rgba(255, 255, 255, .14); }
+  :root[data-glass="clear"]:not([data-theme="light"]) { --glass: rgba(20, 24, 34, .10); --glass-header: rgba(20, 24, 34, .14); --glass-line: rgba(255, 255, 255, .12); } }
+:root[data-theme="dark"][data-glass="light"] { --glass: rgba(20, 24, 34, .20); --glass-header: rgba(20, 24, 34, .26); --glass-line: rgba(255, 255, 255, .14); }
+:root[data-theme="dark"][data-glass="clear"] { --glass: rgba(20, 24, 34, .10); --glass-header: rgba(20, 24, 34, .14); --glass-line: rgba(255, 255, 255, .12); }
 /* with almost no frosting, a soft halo keeps text readable over a busy photo */
-:root[data-glass="clear"] .wrap { text-shadow: 0 0 6px var(--glass-strong), 0 0 2px var(--glass-strong); }
+:root[data-glass="light"] .wrap, :root[data-glass="clear"] .wrap { text-shadow: 0 0 6px var(--glass-strong), 0 0 2px var(--glass-strong); }
 
 body { background: var(--fallback-bg); color: var(--fg); font-family: var(--f-body); font-size: 15px; line-height: 1.6; }
 .bg { position: fixed; inset: 0; z-index: -1; background-color: var(--fallback-bg); background-size: cover; background-position: center; }
