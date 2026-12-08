@@ -60,7 +60,7 @@ header.glass { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .top .when small { font-size: 12px; color: var(--muted); }
 .top .when strong { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .iconbtn { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
+.tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
 .tabs button { border: 0; background: transparent; padding: 7px 0; border-radius: 9px; font-size: 14px; color: var(--muted); }
 .tabs button[aria-pressed="true"] { background: var(--glass-strong); color: var(--fg); font-weight: 500; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
@@ -268,6 +268,46 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
 .tag.soft { font-size: 11px; background: var(--line); color: var(--muted); border-radius: 999px; padding: 0 8px; }
 .sheet .field input:not([type]) { width: 100%; box-sizing: border-box; }
 .rv details summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+/* time grid (時間軸) */
+.tl { padding: 14px 10px 16px; display: grid; gap: 12px; }
+.tlhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tlhead .m { display: grid; justify-items: center; line-height: 1.3; }
+.tlhead .m b { font-size: 17px; }
+.tlhead button { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; width: 34px; height: 34px; font-size: 17px; flex: none; }
+.tlhead button:disabled { opacity: .35; cursor: default; }
+.tlhead input, .field select { font: inherit; font-size: 13px; color: var(--fg); background: var(--glass); border: 1px solid var(--line); border-radius: 10px; padding: 3px 6px; }
+.field select { font-size: 15px; padding: 7px 9px; }
+.tlbody { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px; align-items: start; }
+.tlsum { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.tlsum .total { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.tlsum .total small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.tgrp { --c: var(--muted); display: grid; gap: 1px; }
+.tgrp h3 { white-space: nowrap; margin: 0 0 2px; font-size: 13px; display: flex; align-items: center; gap: 6px; color: var(--c); }
+.tgrp h3 .dot { background: var(--c); }
+.tgrp h3 b { margin-left: auto; color: var(--fg); font-weight: 500; font-variant-numeric: tabular-nums; }
+.tgrp.fixed h3 .dot { background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 4px); border: 1px solid var(--c); box-sizing: border-box; }
+.titem { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; width: calc(100% + 8px); margin-inline: -4px; padding: 3px 4px; font-size: 12.5px; line-height: 1.4; text-align: left; background: none; border: 0; border-radius: 8px; }
+@media (hover: hover) { .titem:hover { background: var(--hover); } }
+.titem .nm { overflow-wrap: anywhere; }
+.titem .du { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.titem .rg { grid-column: 1 / -1; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tundone .titem .nm::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--c); box-sizing: border-box; margin-right: 5px; vertical-align: -1px; }
+.tgrid { display: grid; grid-template-columns: 20px repeat(6, minmax(0, 1fr)); gap: 2px; }
+.tgrid .hr { font-size: 10px; line-height: 16px; color: var(--muted); text-align: right; padding-right: 3px; font-variant-numeric: tabular-nums; }
+.tgrid .hr.q { margin-top: 0; }
+.tc { --c: var(--muted); position: relative; height: 16px; padding: 0; border: 0; border-radius: 3px; background: color-mix(in srgb, var(--fg) 7%, transparent); }
+.tc.on { background: var(--c); }
+.tc.fx { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, transparent) 0 3px, color-mix(in srgb, var(--c) 15%, transparent) 3px 6px); }
+.tc.now { box-shadow: 0 0 0 1.5px var(--accent); }
+.tc .dd { position: absolute; right: 1px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 1.5px var(--glass-strong); }
+@media (hover: hover) { .tc:hover { filter: brightness(.9); } }
+.tkeys { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); }
+.tkeys span { display: inline-flex; align-items: center; gap: 5px; }
+.tkeys i { width: 12px; height: 9px; border-radius: 2px; display: inline-block; }
+.tl [hidden], .sheet [hidden] { display: none !important; }
+.dayhead { flex-wrap: wrap; row-gap: 4px; }
+.dayhead > * { white-space: nowrap; }
+.dayhead .tlbtn { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; padding: 0 9px; font-size: 12px; flex: none; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-strong); } }
 </style>
 
@@ -279,6 +319,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
       <button class="iconbtn" id="lookBtn">換背景</button>
     </div>
     <div class="tabs" role="group" aria-label="切換檢視">
+      <button id="tab-timeline" aria-pressed="false">時間軸</button>
       <button id="tab-week" aria-pressed="true">7 天</button>
       <button id="tab-month" aria-pressed="false">月曆</button>
       <button id="tab-projects" aria-pressed="false">專案</button>
@@ -304,7 +345,7 @@ const CAT = { course: "課程", work: "工作", project: "專題", personal: "�
 const CATVAR = { course: "var(--c-course)", work: "var(--c-work)", project: "var(--c-project)", personal: "var(--c-personal)", fun: "var(--c-fun)" };
 const WD = ["日", "一", "二", "三", "四", "五", "六"];
 const state = { view: "week", events: [], projects: [], logs: [], inbox: [], db: null, monthCursor: null, selDay: null, ready: false };
-const TABS = ["week", "month", "projects", "review"];
+const TABS = ["timeline", "week", "month", "projects", "review"];
 
 // ---------- date helpers (local time only) ----------
 const pad = n => String(n).padStart(2, "0");
@@ -454,7 +495,7 @@ function render() {
   const t = new Date();
   document.getElementById("todayDate").textContent = `${t.getMonth() + 1}月${t.getDate()}日 週${WD[t.getDay()]}`;
   const view = document.getElementById("view");
-  view.replaceChildren(...(state.view === "month" ? renderMonth() : state.view === "review" ? renderReview() : state.view === "projects" ? renderProjects() : renderWeek()));
+  view.replaceChildren(...(state.view === "timeline" ? renderTimeline() : state.view === "month" ? renderMonth() : state.view === "review" ? renderReview() : state.view === "projects" ? renderProjects() : renderWeek()));
 }
 
 // ---------- review (復盤) ----------
@@ -471,6 +512,11 @@ function passed(e, now) {
   const t = ymd(now), hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
   return e.date < t || (e.date === t && (e.kind === "block" ? (e.end || "23:59") : (e.start || "23:59")) <= hm);
 }
+// days a block was left unfinished on, from the nightly replan's "（M/D 未完成，自動移過來）" notes
+function movedFrom(e) {
+  return [...(e.note || "").matchAll(/(\d{1,2})\/(\d{1,2}) 未完成，自動移過來/g)].map(m =>
+    `${+e.date.slice(0, 4) - (+m[1] > +e.date.slice(5, 7) ? 1 : 0)}-${pad(+m[1])}-${pad(+m[2])}`);
+}
 function reviewData(range) {
   const now = new Date(), t = ymd(now);
   const from = range === "all" ? null : ymd(addDays(now, -(+range - 1)));
@@ -482,9 +528,7 @@ function reviewData(range) {
 
   for (const e of one) {
     // unfinished on an earlier day, then moved by the nightly replan
-    if (e.kind === "block") for (const m of (e.note || "").matchAll(/(\d{1,2})\/(\d{1,2}) 未完成，自動移過來/g)) {
-      const y = +e.date.slice(0, 4) - (+m[1] > +e.date.slice(5, 7) ? 1 : 0);
-      const d = `${y}-${pad(+m[1])}-${pad(+m[2])}`;
+    if (e.kind === "block") for (const d of movedFrom(e)) {
       const x = day(d); x.total++; x.plan += len(e);
       x.items.push({ st: "moved", ev: e, sub: `沒做完，延到 ${fmtMD(e.date)}` });
     }
@@ -522,8 +566,19 @@ function reviewData(range) {
     x.items.push({ st: "proj", ev: { title: p ? p.name : "（已刪除的專案）" }, open: p ? () => openProject(p) : null, sub: `專案 ${fmtDur(h * 36e5)}` });
   }
 
+  // entries not on a project: free ones (title + category) and ones added to a task.
+  // An entry on a task that is already counted as done (a done block, or done with its actual time) isn't counted twice.
+  for (const l of state.logs) {
+    if (l.projectId || !l.date || !l.start || !l.end) continue;
+    const ev = l.eventId ? state.events.find(e => e.id === l.eventId) : null;
+    if (ev && ev.done && (ev.kind === "block" || ev.actualH > 0)) continue;
+    const h = Math.max(0, mins(l.end) - mins(l.start)) / 60, x = day(l.date);
+    x.workH += h;
+    x.items.push({ st: "log", ev: { title: ev ? ev.title : l.title || "（沒有名稱）", cat: ev ? ev.cat : l.cat }, open: () => openEntryForm({ log: l }), sub: `補記 ${fmtDur(h * 36e5)}` });
+  }
+
   const list = Object.values(days).filter(x => x.d <= t && (!from || x.d >= from)).sort((a, b) => b.d.localeCompare(a.d));
-  const order = { late: 0, miss: 1, moved: 2, done: 3, proj: 4, auto: 5, task: 6, other: 7 };
+  const order = { late: 0, miss: 1, moved: 2, done: 3, proj: 4, log: 4, auto: 5, task: 6, other: 7 };
   // "task finished" only adds something when that day shows no block of the same task
   for (const x of list) x.items = x.items.filter(i => i.st !== "task" || !x.items.some(j => j !== i && j.ev.taskId === i.ev.taskId && ["done", "auto"].includes(j.st)));
   for (const x of list) x.items.sort((a, b) => order[a.st] - order[b.st] || (a.ev.start || "").localeCompare(b.ev.start || ""));
@@ -574,7 +629,7 @@ function barChart(d) {
   return wrap;
 }
 
-const MARK = { done: "✓", auto: "✓", task: "🏁", other: "✓", proj: "⏱", miss: "✗", moved: "✗", late: "!" };
+const MARK = { done: "✓", auto: "✓", task: "🏁", other: "✓", proj: "⏱", log: "⏱", miss: "✗", moved: "✗", late: "!" };
 function dayCard(x) {
   const dt = parse(x.d), t = todayStr();
   const tag = x.d === t ? "今天" : x.d === ymd(addDays(new Date(), -1)) ? "昨天" : null;
@@ -586,9 +641,10 @@ function dayCard(x) {
       el("span", { class: "d" }, `${dt.getMonth() + 1}月${dt.getDate()}日`),
       el("span", { class: "w" }, `週${WD[dt.getDay()]}`),
       tag ? el("span", { class: "tag" }, tag) : null,
-      sum.length ? el("span", { class: `load${x.total && x.doneN < x.total ? " short" : ""}` }, sum.join(" · ")) : null),
+      sum.length ? el("span", { class: `load${x.total && x.doneN < x.total ? " short" : ""}` }, sum.join(" · ")) : null,
+      el("button", { class: "tlbtn", style: sum.length ? null : "margin-left:auto", "aria-label": `看 ${fmtMD(x.d)} 的時間軸`, onclick: () => openTimeline(x.d) }, "時間軸 ›")),
     el("ul", { class: "dlist" }, x.items.map(i => el("li", {},
-      el("button", { class: `drow st-${i.st}`, style: `--c:${CATVAR[i.ev.cat] || "var(--muted)"}`, onclick: () => i.st === "proj" ? i.open && i.open() : openSheet(i.ev, i.date || i.ev.date) },
+      el("button", { class: `drow st-${i.st}`, style: `--c:${CATVAR[i.ev.cat] || "var(--muted)"}`, onclick: () => i.st === "proj" || i.st === "log" ? i.open && i.open() : openSheet(i.ev, i.date || i.ev.date) },
         el("span", { class: "mk", "aria-hidden": "true" }, MARK[i.st]),
         el("span", { class: "tt" }, i.ev.title || "(未命名)", i.ev.kind === "block" && i.ev.part && i.ev.part !== "1/1" ? el("small", {}, ` 第 ${i.ev.part} 段`) : null),
         el("span", { class: "sb" }, i.sub))))));
@@ -633,6 +689,246 @@ function renderReview() {
 
   return [el("section", { class: "rv glass" }, ranges, el("p", { class: "headline" }, headline), kpis), chartBox, ...d.list.map(dayCard)];
 }
+
+// ---------- time grid (時間軸) ----------
+// One day as 24 rows × 6 cells of 10 minutes, painted with what actually happened:
+//  - solid, counted: task timer runs (timer.segs), done blocks without a timer at their slot
+//    (an early-finished block was already moved to the time it was ticked), timelogs
+//    (project timer / manual / Claude / free entries / entries on a task), running timers
+//  - striped, not counted: fixed events (classes, concerts); a class marked as skipped isn't there
+//  - a red dot in the cell of a deadline
+// A cell is painted when ≥5 of its 10 minutes are covered. The record covering most of it wins;
+// on a tie actual work wins over a fixed event.
+state.tlDay = todayStr();
+const toHM = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const fmtHM = m => (m = Math.round(m), m >= 60 ? `${Math.floor(m / 60)}H${m % 60 ? ` ${m % 60}M` : ""}` : `${m}M`);
+const TLORDER = ["work", "project", "course", "personal", "fun"];
+function openTimeline(day) {
+  state.view = "timeline"; state.tlDay = day;
+  try { localStorage.setItem("view", "timeline"); } catch {}
+  render(); window.scrollTo(0, 0);
+}
+function timerSegs(tm, now) {
+  if (!tm) return [];
+  const out = (tm.segs || []).map(x => [Date.parse(x.s), Date.parse(x.e)]);
+  if (tm.runningSince) out.push([Date.parse(tm.runningSince), now]);
+  return out.filter(([a, b]) => b > a);
+}
+function unionMin(iv) {
+  const xs = iv.map(x => [x[0], x[1]]).sort((a, b) => a[0] - b[0]);
+  let total = 0, cur = null;
+  for (const [a, b] of xs) {
+    if (!cur || a > cur[1]) { if (cur) total += cur[1] - cur[0]; cur = [a, b]; }
+    else cur[1] = Math.max(cur[1], b);
+  }
+  return cur ? total + cur[1] - cur[0] : 0;
+}
+// Everything on day D, in minutes from that day's midnight.
+// { key, title, cat, s, e, solid, src, open } — plus { ddl: true } for deadlines (s only).
+function dayRecords(D) {
+  const d0 = parse(D).getTime(), d1 = addDays(parse(D), 1).getTime(), now = Date.now();
+  const clip = (a, b) => { const s = Math.max(a, d0), e = Math.min(b, d1); return e - s >= 60000 ? [Math.round((s - d0) / 60000), Math.round((e - d0) / 60000)] : null; };
+  const out = [];
+  const logs = state.logs.filter(l => l.date === D && l.start && l.end && mins(l.end) > mins(l.start));
+  const withLogs = new Set(logs.filter(l => l.eventId).map(l => l.eventId));
+  for (const ev of state.events) {
+    const weekly = !!(ev.repeat && ev.repeat.weekly);
+    // timer runs can fall on any day, so look at every timer the event has
+    const timers = weekly ? Object.entries(ev.timers || {}) : [[ev.date, ev.timer]];
+    for (const [od, tm] of timers) for (const [a, b] of timerSegs(tm, now)) {
+      const c = clip(a, b);
+      if (c) out.push({ key: "ev:" + ev.id, title: ev.title, cat: ev.cat, s: c[0], e: c[1], solid: true, src: tm.runningSince && b === now ? "計時中" : "計時", open: () => openSheet(ev, od || D) });
+    }
+    if (ev.kind === "deadline" && occursOn(ev, D) && ev.start) out.push({ ddl: true, key: "dd:" + ev.id, title: ev.title, cat: ev.cat, s: mins(ev.start), open: () => openSheet(ev, D) });
+    if (!occursOn(ev, D) || finishedAhead(ev) || !ev.start) continue;
+    const timed = timerSegs(timerOn(ev, D), now).length > 0;
+    const s = mins(ev.start);
+    if (ev.kind === "fixed") {
+      if (timed) continue;
+      const e = ev.end ? Math.max(mins(ev.end), s + 10) : Math.min(s + 60, 1440);
+      out.push({ key: "fx:" + ev.id, title: ev.title, cat: ev.cat, s, e, solid: false, src: "固定行程", open: () => openSheet(ev, D) });
+    } else if (ev.kind === "block" && ev.end && isDoneOn(ev, D) && !timed && !withLogs.has(ev.id) && !(ev.autoDone && !(ev.actualH > 0))) {
+      out.push({ key: "ev:" + ev.id, title: ev.title, cat: ev.cat, s, e: Math.max(mins(ev.end), s + 10), solid: true, src: "排定時段", open: () => openSheet(ev, D) });
+    }
+  }
+  for (const l of logs) {
+    const p = l.projectId ? state.projects.find(x => x.id === l.projectId) : null;
+    const ev = l.eventId ? state.events.find(x => x.id === l.eventId) : null;
+    out.push({
+      key: p ? "p:" + p.id : ev ? "ev:" + ev.id : "log:" + l.id, log: l,
+      title: p ? p.name : ev ? ev.title : l.title || (l.projectId ? "（已刪除的專案）" : "（沒有名稱）"),
+      cat: ev ? ev.cat : l.cat || (l.projectId ? "project" : "personal"),
+      s: mins(l.start), e: mins(l.end), solid: true, src: SRC[l.source] || "補記", open: () => openEntryForm({ log: l })
+    });
+  }
+  for (const p of state.projects) for (const [a, b] of timerSegs(p.timer, now)) {
+    const c = clip(a, b);
+    if (c) out.push({ key: "p:" + p.id, title: p.name, cat: "project", s: c[0], e: c[1], solid: true, src: "計時中", open: () => openProject(p) });
+  }
+  return out;
+}
+function paintCells(recs) {
+  const cells = Array.from({ length: 144 }, () => ({ recs: [], best: null, ddl: null }));
+  for (const r of recs) {
+    if (r.ddl) { cells[Math.min(143, Math.floor(r.s / 10))].ddl = r; continue; }
+    for (let i = Math.floor(r.s / 10); i < Math.min(144, Math.ceil(r.e / 10)); i++) {
+      const ov = Math.min(r.e, i * 10 + 10) - Math.max(r.s, i * 10);
+      if (ov > 0) cells[i].recs.push({ r, ov });
+    }
+  }
+  for (const [i, c] of cells.entries()) {
+    if (unionMin(c.recs.map(x => [Math.max(x.r.s, i * 10), Math.min(x.r.e, i * 10 + 10)])) < 5) continue;
+    // the same thing can show up more than once in a cell (two runs of one timer): add those up
+    const by = new Map();
+    for (const { r, ov } of c.recs) { const k = r.key + (r.solid ? "" : "~"); const x = by.get(k) || { r, ov: 0 }; x.ov += ov; by.set(k, x); }
+    c.best = [...by.values()].sort((a, b) => b.ov - a.ov || b.r.solid - a.r.solid)[0].r;
+  }
+  return cells;
+}
+function renderTimeline() {
+  const t = todayStr();
+  if (state.tlDay > t) state.tlDay = t;
+  const D = state.tlDay, dt = parse(D);
+  const recs = dayRecords(D), cells = paintCells(recs);
+  const solid = recs.filter(r => !r.ddl && r.solid), fixed = recs.filter(r => !r.ddl && !r.solid);
+  const total = unionMin(solid.map(r => [r.s, r.e]));
+  const go = n => { state.tlDay = ymd(addDays(dt, n)); render(); };
+  const dIn = el("input", { type: "date", value: D, max: t, "aria-label": "選日期", onchange: () => { if (dIn.value) { state.tlDay = dIn.value > t ? t : dIn.value; render(); } } });
+  const head = el("div", { class: "tlhead" },
+    el("button", { "aria-label": "前一天", onclick: () => go(-1) }, "‹"),
+    el("div", { class: "m" }, el("b", {}, `${dt.getMonth() + 1}月${dt.getDate()}日 週${WD[dt.getDay()]}${D === t ? "（今天）" : ""}`), dIn),
+    el("button", { "aria-label": "後一天", disabled: D >= t, onclick: () => go(1) }, "›"));
+
+  // left: total, then what was done by category, then what was left undone
+  const items = new Map();
+  for (const r of solid) {
+    const x = items.get(r.key) || { r, iv: [] };
+    x.iv.push([r.s, r.e]); items.set(r.key, x);
+  }
+  const itemRow2 = (title, du, rg, open) => el("button", { class: "titem", onclick: open }, el("span", { class: "nm" }, title || "(未命名)"), el("span", { class: "du" }, du), rg ? el("span", { class: "rg" }, rg) : null);
+  const ranges = iv => iv.sort((a, b) => a[0] - b[0]).map(([a, b]) => `${toHM(a)}–${toHM(b)}`).join("、");
+  const groups = TLORDER.concat(Object.keys(CAT).filter(c => !TLORDER.includes(c))).map(cat => {
+    const xs = [...items.values()].filter(x => (x.r.cat || "personal") === cat);
+    if (!xs.length) return null;
+    const m = unionMin(xs.flatMap(x => x.iv));
+    return el("div", { class: "tgrp", style: `--c:${CATVAR[cat]}` },
+      el("h3", {}, el("i", { class: "dot" }), CAT[cat], el("b", {}, fmtHM(m))),
+      xs.sort((a, b) => Math.min(...a.iv.map(v => v[0])) - Math.min(...b.iv.map(v => v[0])))
+        .map(x => itemRow2(x.r.title, fmtHM(unionMin(x.iv)), ranges(x.iv), x.r.open)));
+  });
+  const fixedGroup = fixed.length ? el("div", { class: "tgrp fixed" },
+    el("h3", {}, el("i", { class: "dot" }), "固定行程", el("b", { style: "color:var(--muted);font-weight:400;font-size:11px" }, "不算時數")),
+    fixed.sort((a, b) => a.s - b.s).map(r => el("div", { style: `--c:${CATVAR[r.cat] || "var(--muted)"}` }, itemRow2(r.title, "", `${toHM(r.s)}–${toHM(r.e)}`, r.open)))) : null;
+  const undone = [];
+  for (const e of state.events) {
+    if (e.kind !== "block" || (e.repeat && e.repeat.weekly)) continue;
+    if (e.date === D && !e.done) undone.push({ e, sub: `${e.start || ""}–${e.end || ""}` });
+    for (const d of movedFrom(e)) if (d === D) undone.push({ e, sub: `延到 ${fmtMD(e.date)}` });
+  }
+  undone.sort((a, b) => (a.e.start || "").localeCompare(b.e.start || ""));
+  const undoneGroup = undone.length ? el("div", { class: "tgrp tundone" },
+    el("h3", { style: "color:var(--danger)" }, D === t ? "還沒做完" : "沒做完", el("b", {}, `${undone.length} 段`)),
+    undone.map(({ e, sub }) => el("div", { style: `--c:${CATVAR[e.cat] || "var(--muted)"}` }, itemRow2(e.title, "", sub, () => openSheet(e, e.date))))) : null;
+  const left = el("div", { class: "tlsum" },
+    el("div", { class: "total" }, el("small", {}, D === t ? "今天做了" : "這天做了"), fmtHM(total)),
+    groups, fixedGroup, undoneGroup,
+    !solid.length && !undone.length ? el("p", { class: "hint", style: "margin:0;font-size:12px;color:var(--muted)" }, "還沒有記錄。點右邊的空格可以補記。") : null);
+
+  // right: the grid
+  const nowM = D === t ? new Date().getHours() * 60 + new Date().getMinutes() : -1;
+  const grid = el("div", { class: "tgrid", role: "group", "aria-label": "時間格，一格 10 分鐘" });
+  for (let h = 0; h < 24; h++) {
+    grid.append(el("span", { class: "hr", "aria-hidden": "true" }, pad(h)));
+    for (let k = 0; k < 6; k++) {
+      const i = h * 6 + k, c = cells[i], r = c.best;
+      const label = `${toHM(i * 10)}${r ? "，" + (r.title || "") : ""}${c.ddl ? "，截止：" + c.ddl.title : ""}`;
+      grid.append(el("button", {
+        class: `tc${r ? (r.solid ? " on" : " fx") : ""}${nowM >= i * 10 && nowM < i * 10 + 10 ? " now" : ""}`,
+        style: r ? `--c:${CATVAR[r.cat] || "var(--muted)"}` : null, title: label, "aria-label": label,
+        onclick: () => cellTap(D, i, c)
+      }, c.ddl ? el("i", { class: "dd", "aria-hidden": "true" }) : null));
+    }
+  }
+  const keys = el("div", { class: "tkeys" },
+    el("span", {}, el("i", { style: "background:var(--c-project)" }), "做了的事"),
+    el("span", {}, el("i", { style: "background:repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 4px)" }), "固定行程"),
+    el("span", {}, el("i", { style: "width:6px;height:6px;border-radius:50%;background:var(--danger)" }), "截止"));
+  return [el("section", { class: "tl glass" }, head, el("div", { class: "tlbody" }, left, el("div", { style: "display:grid;gap:8px;min-width:0" }, grid, keys)))];
+}
+function cellTap(D, i, c) {
+  const seen = new Set(), recs = [];
+  for (const { r } of c.recs) if (!seen.has(r.key + r.s)) { seen.add(r.key + r.s); recs.push(r); }
+  if (c.ddl) recs.push(c.ddl);
+  if (!recs.length) return openEntryForm({ date: D, start: i * 10 });
+  showSheet(el("div", { class: "head" }, el("span", { class: "kicker" }, `${fmtMD(D)} 週${WD[parse(D).getDay()]}`), el("h3", {}, `${toHM(i * 10)}–${toHM(i * 10 + 10)}`)),
+    el("section", { class: "plan", style: "border-top:0;padding-top:0" }, el("ol", {}, recs.map(r => el("li", {},
+      el("button", { class: `prow${r.ddl ? " ddlrow" : ""}`, style: `--c:${CATVAR[r.cat] || "var(--muted)"}`, onclick: r.open },
+        el("i", { "aria-hidden": "true" }),
+        el("span", { class: "info" }, el("span", { class: "pd" }, r.title || "(未命名)"), el("span", { class: "pt" }, r.ddl ? `截止 ${toHM(r.s)}` : `${toHM(r.s)}–${toHM(r.e)}`)),
+        el("span", { class: "ok", style: "color:var(--muted)" }, r.ddl ? "" : r.src)))))),
+    el("p", { class: "hint", style: "margin:0;font-size:12px;color:var(--muted)" }, "點一筆可以修改或刪除。"),
+    el("div", { class: "row" },
+      el("button", { class: "btn", onclick: () => openEntryForm({ date: D, start: i * 10 }) }, "＋ 在這裡補記"),
+      el("button", { class: "btn ghost", onclick: closeSheet }, "關閉")));
+}
+// Adding or changing a timelog from the time grid. It can belong to a project, to a task
+// (a block or a deadline), or to nothing: then it has its own title and category.
+function openEntryForm({ date, start, log }) {
+  const D = log ? log.date : date, t = todayStr();
+  const dIn = el("input", { id: "entryDate", type: "date", value: D, max: t });
+  const sIn = el("input", { id: "entryStart", type: "time", value: log ? log.start : toHM(start) });
+  const eIn = el("input", { id: "entryEnd", type: "time", value: log ? log.end : toHM(Math.min(start + 30, 1439)) });
+  const projects = state.projects.filter(p => !p.archived || (log && log.projectId === p.id));
+  const tasks = state.events.filter(e => !(e.repeat && e.repeat.weekly) && ((e.kind === "block" && e.date === D) || (e.kind === "deadline" && !e.done && e.date >= D) || (log && e.id === log.eventId)))
+    .sort((a, b) => (a.date + (a.start || "")).localeCompare(b.date + (b.start || "")));
+  const sel = el("select", { id: "entryOf" },
+    el("option", { value: "free" }, "不掛在哪裡（自己填名稱）"),
+    projects.length ? el("optgroup", { label: "專案" }, projects.map(p => el("option", { value: "p:" + p.id }, p.name))) : null,
+    tasks.length ? el("optgroup", { label: "任務" }, tasks.map(e => el("option", { value: "e:" + e.id },
+      `${e.title}${e.kind === "deadline" ? `（${fmtMD(e.date)} 截止）` : e.part ? `（第 ${e.part} 段）` : ""}`))) : null);
+  sel.value = log ? (log.projectId ? "p:" + log.projectId : log.eventId ? "e:" + log.eventId : "free") : "free";
+  if (!sel.value) sel.value = "free";
+  const title = el("input", { id: "entryTitle", value: log && log.title || "", placeholder: "例如：讀英文" });
+  const cat = el("select", { id: "entryCat" }, Object.entries(CAT).map(([k, n]) => el("option", { value: k }, n)));
+  cat.value = log && log.cat || "personal";
+  const freeBox = el("div", { class: "fields", style: "grid-template-columns:2fr 1fr" }, el("label", { class: "field" }, "名稱", title), el("label", { class: "field" }, "類別", cat));
+  const sync = () => { freeBox.hidden = sel.value !== "free"; };
+  sel.addEventListener("change", sync); sync();
+  const note = el("input", { id: "entryNote", value: log ? log.note || "" : "", placeholder: "做了什麼（可以不填）" });
+  const msg = el("div", { class: "msg", hidden: true });
+  const fail = e => { msg.textContent = `沒有存到（${(e && e.code) || "錯誤"}），請再試一次。`; msg.hidden = false; };
+  const area = el("div", { class: "row" });
+  const save = async () => {
+    if (!dIn.value || !sIn.value || !eIn.value || eIn.value <= sIn.value) { msg.textContent = "請填日期，結束時間要晚於開始時間（跨過半夜的話分成兩筆）。"; msg.hidden = false; return; }
+    if (dIn.value > t) { msg.textContent = "不能記未來的時間。"; msg.hidden = false; return; }
+    const v = sel.value;
+    if (v === "free" && !title.value.trim()) { msg.textContent = "請填名稱。"; msg.hidden = false; return; }
+    const data = { date: dIn.value, start: sIn.value, end: eIn.value, hours: Math.round((mins(eIn.value) - mins(sIn.value)) / 60 * 100) / 100, note: note.value.trim(),
+      projectId: v.startsWith("p:") ? v.slice(2) : null, eventId: v.startsWith("e:") ? v.slice(2) : null,
+      title: v === "free" ? title.value.trim() : null, cat: v === "free" ? cat.value : null };
+    try {
+      if (log) await state.db.collection("timelogs").doc(log.id).update(data);
+      else await state.db.collection("timelogs").add({ ...data, source: "manual", createdAt: new Date().toISOString() });
+      closeSheet();
+    } catch (e) { fail(e); }
+  };
+  const main = () => area.replaceChildren(...[
+    el("button", { class: "btn", onclick: save }, "儲存"),
+    log ? el("button", { class: "btn ghost", style: "color:var(--danger)", onclick: () => area.replaceChildren(el("div", { class: "confirm", style: "flex:1" },
+      el("div", {}, `刪除這筆 ${log.start}–${log.end} 的記錄？刪了就救不回來。`),
+      el("div", { class: "row" },
+        el("button", { class: "btn danger", onclick: async () => { try { await state.db.collection("timelogs").doc(log.id).delete(); closeSheet(); } catch (e) { fail(e); } } }, "刪除"),
+        el("button", { class: "btn ghost", onclick: main }, "取消")))) }, "刪除") : null,
+    el("button", { class: "btn ghost", onclick: closeSheet }, "取消")].filter(Boolean));
+  main();
+  showSheet(el("div", { class: "head" }, el("span", { class: "kicker" }, log ? `${SRC[log.source] || "補記"}的記錄` : "時間軸"), el("h3", {}, log ? "修改這筆時間" : "補記時間")),
+    el("div", { class: "fields" }, el("label", { class: "field" }, "日期", dIn), el("label", { class: "field" }, "開始", sIn), el("label", { class: "field" }, "結束", eIn)),
+    el("label", { class: "field" }, "記在", sel), freeBox,
+    el("label", { class: "field" }, "備註", note),
+    msg, area);
+}
+// the grid follows the clock while it's open on today
+setInterval(() => { if (state.view === "timeline" && state.tlDay === todayStr() && document.getElementById("sheet").hidden) render(); }, 60000);
 
 // ---------- projects (專案) ----------
 // Time that was never scheduled: a project gets time from its timer, from entries added
@@ -847,7 +1143,8 @@ function openSheet(ev, day) {
   // ---- timer: stored on the event so it keeps running across devices and reloads ----
   let T = { accumMs: 0, runningSince: null, ...(timerOn(ev, day) || {}) };
   const elapsed = () => (T.accumMs || 0) + (T.runningSince ? Date.now() - Date.parse(T.runningSince) : 0);
-  const stopped = () => ({ accumMs: elapsed(), runningSince: null });
+  // each run's start and end are kept in segs, so the time grid can draw when the work happened
+  const stopped = () => ({ accumMs: elapsed(), runningSince: null, segs: T.runningSince ? [...(T.segs || []), { s: T.runningSince, e: new Date().toISOString() }] : T.segs || [] });
   const canTime = canTimeOn(ev, day);
   const clock = el("div", { class: "clock", "aria-live": "off" });
   const timerBox = canTime ? el("section", { class: "timer" }) : null;
@@ -877,7 +1174,7 @@ function openSheet(ev, day) {
     const running = !!T.runningSince, has = elapsed() > 0;
     const btns = running
       ? [el("button", { class: "btn", onclick: () => setT(stopped()) }, "暫停")]
-      : [el("button", { class: "btn", onclick: () => setT({ accumMs: elapsed(), runningSince: new Date().toISOString() }) }, has ? "繼續" : "開始計時")];
+      : [el("button", { class: "btn", onclick: () => setT({ accumMs: elapsed(), runningSince: new Date().toISOString(), segs: T.segs || [] }) }, has ? "繼續" : "開始計時")];
     if (has && !running) btns.push(confirmReset
       ? el("button", { class: "btn danger", onclick: () => { confirmReset = false; setT({ accumMs: 0, runningSince: null }); } }, "確定歸零")
       : el("button", { class: "btn ghost", onclick: () => { confirmReset = true; drawTimer(); } }, "歸零"));

@@ -82,7 +82,7 @@
 - `deadline`：只用 `start` 表示截止的時刻，`end` 為 null；要填跟工作時段相同的 `taskId`，也要填 `estimateH`。日曆點開任何一筆時，會用 `taskId` 把同一任務的所有時段和截止日一起列出來
 - `block`：工作時段，要有 `start`、`end`、`taskId`，`part` 寫成「第幾段/共幾段」
 - **任務完成的規則**：一個任務的所有 `block` 都完成時，它的 `deadline` 也要標成 `done: true`，`tasks` 的 `status` 改成 `"done"`；反過來，截止日標成完成時，剩下的 `block` 也一起標成完成。日曆頁面勾完成時會自動這樣做；你自己改資料時也要照做。截止日已完成的任務，它的時段不要重排。被連帶勾掉的會多一個 `autoDone: true`。**提早完成要記在完成那天**：勾完成時寫 `doneOn`（完成日期）；工作時段在排定日期之前就做完的，把 `date` 改成完成那天、`start`/`end` 改成實際做的時間，原本的時段存進 `planned: {date, start, end}`（改回未完成時再搬回去）。被連帶勾掉、日期在完成日之後的時段，日曆上不再顯示。**刪除也要連動**：刪掉截止日，就把同一個 `taskId` 的所有時段和 `tasks` 那筆一起刪掉；只刪一段時段則不影響其他。**改回未完成也要連動**：時段改回未完成，截止日跟著改回、`status` 改回 `"open"`；截止日改回未完成，`autoDone` 的時段跟著改回（沒有的話就改回最後一段）
-- `timer`：日曆頁面的任務計時，`{ "accumMs": 已累積毫秒, "runningSince": 開始時間 ISO 或 null }`。由頁面寫入，不要手動改；勾完成時頁面會把計時換算成 `actualH`。每週重複的非課程定時事件（例如寫手帳）是每天各自計時：`timers: { "YYYY-MM-DD": {accumMs, runningSince} }`，按「這次完成」時把那天的時數存進 `actualByDate: { "YYYY-MM-DD": 小時 }`
+- `timer`：日曆頁面的任務計時，`{ "accumMs": 已累積毫秒, "runningSince": 開始時間 ISO 或 null, "segs": [{ "s": ISO, "e": ISO }] }`，`segs` 是每次開始到暫停的起訖時間（「時間軸」用它畫出實際做事的時間）。由頁面寫入，不要手動改；勾完成時頁面會把計時換算成 `actualH`。每週重複的非課程定時事件（例如寫手帳）是每天各自計時：`timers: { "YYYY-MM-DD": {accumMs, runningSince} }`，按「這次完成」時把那天的時數存進 `actualByDate: { "YYYY-MM-DD": 小時 }`
 - `fixed`：定時事件；不重複時 `repeat` 為 null。`remindMin` 是提前幾分鐘用 Telegram 提醒：
   - 搶票：`start` 填**開賣時間**，`remindMin: 10`
   - 演唱會、工作班表：`remindMin: 30`
@@ -101,10 +101,13 @@
 專案是沒有排在日曆上、但使用者想知道花了多少時間的事（例如自己開發的 App）。
 ```json
 projects/{id}: { "name": "私人助理", "folder": "/Users/…/assistant 或 null", "archived": false, "timer": { "runningSince": "ISO" } 或 null, "createdAt": "ISO" }
-timelogs/{id}: { "projectId": "…", "date": "2026-11-30", "start": "14:00", "end": "15:30", "hours": 1.5, "source": "timer | manual | claude", "note": "" }
+timelogs/{id}: { "projectId": "… 或 null", "eventId": "… 或 null", "title": "… 或 null", "cat": "… 或 null", "date": "2026-11-30", "start": "14:00", "end": "15:30", "hours": 1.5, "source": "timer | manual | claude", "note": "" }
 ```
-- 計時和補記由日曆頁面的「專案」分頁寫入。使用者在 Telegram 說「今天 2 點到 4 點在弄 X」，就補一筆 `source: "manual"` 的 timelog（找不到專案就問要不要新增）
-- 同一個專案同一天重疊的記錄只算一次；「復盤」會把專案時間算進每天做了多少
+- 一筆 timelog 只掛一個地方：專案（`projectId`）、任務（`eventId`：那個任務的某段工作時段或截止日）、或都不掛（**自由補記**：填 `title` 和 `cat`，例如讀英文、運動）。自由補記和掛在任務上的只會出現在「時間軸」和「復盤」，不會出現在「專案」分頁
+- `start`/`end` 在同一天內，結束要晚於開始；跨過半夜就分成兩筆。不能記未來的時間
+- 計時和補記由日曆頁面的「專案」「時間軸」分頁寫入。**使用者在 Telegram 補記**（例如「剛剛讀了一小時英文」「今天 2 點到 4 點在弄 X」）：先算出日期和起訖時間（「剛剛一小時」＝現在往前推一小時，取到 5 分鐘），判斷要掛在哪個專案、哪個任務，還是自由補記（自己判斷類別），**先回覆要寫的內容讓使用者確認，說好才寫入** `source: "manual"` 的 timelog。找不到對應的專案時，問要掛在現有專案、新增專案，還是自由補記
+- 同一個專案同一天重疊的記錄只算一次；「復盤」會把專案時間和自由補記算進每天做了多少。掛在任務上的補記，如果那段工作時段已經勾完成，就不重複算
+- **時間軸**（日曆最左邊的分頁）：一天 24 列、一格 10 分鐘，只畫實際發生的事，依類別上色：計時的起訖（`segs`）、沒計時但完成的工作時段（畫在排定的時間）、所有 timelog；固定行程（上課、演唱會）畫斜線、不算時數；截止時間是格子裡的紅點
 - **同步 Claude Code 的開發時間**（排程任務每天 07:30、22:30 會做；使用者說「同步專案時間」也照做）：
   1. Bash：`python3 ~/.assistant/track.py export`，得到還沒寫進日曆的時段（JSON 陣列，每段有 `id`、`cwd`、`date`、`start`、`end`、`hours`）。空的就結束
   2. ArtifactData 讀 `projects`。每段找 `folder` 等於 `cwd`、或 `cwd` 在 `folder` 裡面的專案（有好幾個就選 folder 最長的）。都沒有的話，新增一個專案：id 用 `p-` 加資料夾名稱（英數小寫，其他字元換成 `-`），`name` 用資料夾名稱，`folder` 用 `cwd`，`archived: false`，`timer: null`
