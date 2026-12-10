@@ -1343,7 +1343,8 @@ function openSheet(ev, day) {
       useTimer ? null : el("label", { class: "field" }, "實際花了幾小時？", inp));
     const patch = () => {
       const v = useTimer ? timedH : parseFloat(inp.value);
-      const p = { done: true, timer: stopped(), ...doneFields(ev, isNaN(v) ? 0 : v) };
+      // typing your own hours means the timer runs weren't the real work time: drop them, the slot is drawn instead
+      const p = { done: true, timer: useTimer ? stopped() : { ...stopped(), segs: [] }, ...doneFields(ev, isNaN(v) ? 0 : v) };
       if (!isNaN(v)) p.actualH = v;
       return p;
     };
@@ -1365,7 +1366,8 @@ function openSheet(ev, day) {
     const save = async scope => {
       if (eIn.value && sIn.value && eIn.value <= sIn.value) { msg.textContent = "結束時間要晚於開始時間。"; msg.hidden = false; return; }
       const patch = { start: sIn.value || null, end: eIn.value || null };
-      if (!isRepeat) return write(ref.update({ ...patch, date: dIn.value || day }));
+      // a time set by hand wins: the timer's recorded runs stop being drawn on the time grid
+      if (!isRepeat) return write(ref.update({ ...patch, date: dIn.value || day, ...(ev.timer && (ev.timer.segs || []).length ? { timer: { ...ev.timer, segs: [] } } : {}) }));
       if (scope === "all") return write(ref.update(patch));
       // only this occurrence: skip it on the series, add a one-off copy
       const copy = { ...ev, ...patch, date: dIn.value || day, repeat: null, seriesId: ev.id };
