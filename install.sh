@@ -91,6 +91,11 @@ render "$T/telegram/settings.json" "$DATA/telegram/.claude/settings.json" >/dev/
 render "$T/telegram/start.sh" "$DATA/telegram/start.sh" >/dev/null
 chmod +x "$DATA/telegram/start.sh"
 for f in "$T"/scheduled/*.md; do render "$f" "$DATA/scheduled/${f:t}" >/dev/null; done
+# Claude Duet：技能（上傳到 claude.ai）和 routine 的設定說明
+mkdir -p "$DATA/duet/private-assistant-calendar"
+render "$T/duet/SKILL.md" "$DATA/duet/private-assistant-calendar/SKILL.md" >/dev/null
+render "$T/duet/routines.md" "$DATA/duet/routines.md" >/dev/null
+( cd "$DATA/duet" && rm -f private-assistant-calendar.zip && /usr/bin/zip -qr private-assistant-calendar.zip private-assistant-calendar )
 say "程式和規則已裝到 $DATA"
 
 # ---------- 開機自動執行 ----------

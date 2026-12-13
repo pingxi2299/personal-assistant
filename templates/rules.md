@@ -13,7 +13,7 @@
 - 寫：`db_write`，一次最多 50 個 op，全部成功或全部不寫。`set` 整筆覆蓋、`merge` 只改給的欄位（沒有就新增）、`update` 只改給的欄位（不存在就失敗）、`delete` 刪除。**改或刪已存在的文件都要帶 `ifVersion`**（讀的時候拿到的 version），版本不對整批會被拒，要重讀再寫。要刪掉某個欄位，在 merge/update 裡把它寫成 `{"__delete__": true}`。寫很多筆時一次送一個 db_write，大批之後等 2 秒再送下一個
 - 每次動手前都先讀一次，不要依賴對話裡的記憶。
 
-**個人設定**：`~/.assistant/personal.md` 寫著這位使用者自己的習慣和偏好（例如常翹的課、排程偏好）。跟這份檔案衝突時，以 personal.md 為準。使用者說「以後都這樣」「記住」之類的偏好，就寫進 personal.md，不要改這份檔案。
+**個人設定**：使用者自己的習慣和偏好（例如常翹的課、排程偏好）存在日曆資料庫的 `settings/prefs`（`{ "text": Markdown, "updatedAt": ISO }`），Claude Duet 也讀同一份。每次排程前先讀它，跟這份檔案衝突時以它為準。使用者說「以後都這樣」「記住」之類的偏好，就更新 `settings/prefs` 的 `text`（帶 ifVersion），不要改這份檔案。`settings/prefs` 還不存在時，才用下面 personal.md 的內容，並把它寫進 `settings/prefs`。
 
 @~/.assistant/personal.md
 

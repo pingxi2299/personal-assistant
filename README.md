@@ -42,6 +42,19 @@ Claude 會帶你一步步完成：發布你自己的日曆 → 建立 Telegram b
 - **看時間花在哪**：「時間軸」分頁一次看一天，左邊是總時數和各類別做了什麼、沒做完什麼，右邊是 24 小時的格子。計時過的任務畫在實際做的時間；點空格、或用手指（滑鼠）拖曳一段格子塗出時間，就能補記（掛在任務、專案，或直接填名稱和類別，例如讀英文），也可以在 Telegram 跟助理說「剛剛讀了一小時英文」。
 - **個人習慣**：寫在 `~/.assistant/personal.md`，或直接跟助理說「記住：……」。
 
+## 改用 Claude Duet（電腦不用一直開著）
+
+Telegram 助理、提醒和排程任務都跑在你的 Mac 上，電腦關著就停了。[Claude Duet](https://claude.com/product/claude-duet) 在雲端執行，可以接手這些工作；日曆網頁本來就在雲端，不用改。
+
+1. **上傳技能**：`./install.sh` 會產生 `~/.assistant/duet/private-assistant-calendar.zip`（助理的規則，去掉電腦上的步驟）。在 claude.ai 的「設定 → 技能」上傳它，Duet 會沿用你帳號的技能。
+2. **設定 routine**：照 `~/.assistant/duet/routines.md`，在 Duet 傳三則訊息，設好早上摘要（含當天提醒）、晚上重排、每週回顧。
+3. **之後直接跟 Duet 講**：傳截圖、說做完了、改時間、補記、「記住：……」都一樣。個人設定存在日曆資料庫的 `settings/prefs`，Duet 和電腦上的助理共用。
+4. **確定 Duet 的提醒夠準時之後**，再關掉電腦上的部分：
+   - Telegram 提醒和 Telegram 助理：`launchctl bootout gui/$(id -u)/com.$(id -un).assistant-notify` 和 `…assistant-telegram`
+   - Claude 桌面 App 的排程任務：把「晚上檢查與重排」「每週回顧」暫停。「早上同步通知」可以留著，它負責把 Claude Code 的開發時間記進專案（只有在 Mac 上開發才有東西可記）
+
+Duet 每幾個小時才檢查一次帳號，背景工作也會算進方案用量；要準時到分鐘的提醒（例如搶票），換過去之前先測。
+
 ## 運作方式
 
 ```
