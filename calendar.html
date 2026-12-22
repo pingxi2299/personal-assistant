@@ -84,7 +84,7 @@ header.glass { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .top .when small { font-size: 12px; color: var(--muted); }
 .top .when strong { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .iconbtn { border: 1px solid var(--line); background: var(--glass-strong); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
-.tabs { display: grid; grid-template-columns: repeat(5, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
+.tabs { display: grid; grid-template-columns: repeat(6, 1fr); background: var(--line); border-radius: 12px; padding: 3px; }
 .tabs button { border: 0; background: transparent; padding: 7px 0; border-radius: 9px; font-size: 14px; color: var(--muted); }
 .tabs button[aria-pressed="true"] { background: var(--glass-strong); color: var(--fg); font-weight: 500; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
@@ -126,6 +126,13 @@ li:first-child > .item { border-top: 0; }
 .item.kind-deadline .title { color: var(--danger); }
 .item.done .title { text-decoration: line-through; color: var(--muted); }
 .item.done .mark i { opacity: .4; }
+.todo { padding: 14px 14px 6px; }
+.todo h2 { margin: 0 0 4px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; }
+.todo h2 small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.todo.late { border-color: rgba(212, 40, 60, .35); }
+.todo.late h2, .item .sub .warn { color: var(--danger); }
+.item.todoitem { grid-template-columns: 56px 12px 1fr; }
+.item.todoitem .t { white-space: nowrap; }
 .empty-day { font-size: 13px; color: var(--muted); padding: 2px 0 10px; }
 .overdue { padding: 14px 14px 6px; border-color: rgba(212, 40, 60, .35); }
 .overdue h2 { font-size: 13px; color: var(--danger); margin: 0 0 4px; font-weight: 700; }
@@ -348,6 +355,7 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
     </div>
     <div class="tabs" role="group" aria-label="切換檢視">
       <button id="tab-timeline" aria-pressed="false">時間軸</button>
+      <button id="tab-todo" aria-pressed="false">待辦</button>
       <button id="tab-week" aria-pressed="true">7 天</button>
       <button id="tab-month" aria-pressed="false">月曆</button>
       <button id="tab-projects" aria-pressed="false">專案</button>
@@ -372,8 +380,8 @@ textarea { width: 100%; box-sizing: border-box; min-height: 110px; resize: verti
 const CAT = { course: "課程", work: "工作", project: "專題", personal: "個人", fun: "娛樂" };
 const CATVAR = { course: "var(--c-course)", work: "var(--c-work)", project: "var(--c-project)", personal: "var(--c-personal)", fun: "var(--c-fun)" };
 const WD = ["日", "一", "二", "三", "四", "五", "六"];
-const state = { view: "week", events: [], projects: [], logs: [], inbox: [], db: null, monthCursor: null, selDay: null, ready: false };
-const TABS = ["timeline", "week", "month", "projects", "review"];
+const state = { view: "week", events: [], tasks: [], projects: [], logs: [], inbox: [], db: null, monthCursor: null, selDay: null, ready: false };
+const TABS = ["timeline", "todo", "week", "month", "projects", "review"];
 
 // ---------- date helpers (local time only) ----------
 const pad = n => String(n).padStart(2, "0");
@@ -523,7 +531,73 @@ function render() {
   const t = new Date();
   document.getElementById("todayDate").textContent = `${t.getMonth() + 1}月${t.getDate()}日 週${WD[t.getDay()]}`;
   const view = document.getElementById("view");
-  view.replaceChildren(...(state.view === "timeline" ? renderTimeline() : state.view === "month" ? renderMonth() : state.view === "review" ? renderReview() : state.view === "projects" ? renderProjects() : renderWeek()));
+  view.replaceChildren(...(state.view === "timeline" ? renderTimeline() : state.view === "todo" ? renderTodo() : state.view === "month" ? renderMonth() : state.view === "review" ? renderReview() : state.view === "projects" ? renderProjects() : renderWeek()));
+}
+
+// ---------- to-do (待辦) ----------
+// Everything not finished yet, one row per task (its blocks and deadline together), by due date.
+// A task that has no deadline is due on its last block. Weekly repeats are left out.
+// One-off fixed events (errands, appointments) of the next 7 days are listed separately, without classes.
+function todoData() {
+  const now = new Date(), t = ymd(now), by = {};
+  for (const e of state.events) {
+    if (!e.date || (e.repeat && e.repeat.weekly) || (e.kind !== "block" && e.kind !== "deadline")) continue;
+    (by[e.taskId || e.id] = by[e.taskId || e.id] || []).push(e);
+  }
+  const order = (a, b) => a.date.localeCompare(b.date) || (mins(a.start) ?? 0) - (mins(b.start) ?? 0);
+  const list = [];
+  for (const evs of Object.values(by)) {
+    evs.sort(order);
+    const ddl = evs.find(e => e.kind === "deadline"), blocks = evs.filter(e => e.kind === "block");
+    const open = blocks.filter(e => !e.done);
+    if (ddl ? ddl.done : !open.length) continue;
+    const next = open.find(e => !passed(e, now)), last = ddl || open[open.length - 1];
+    list.push({ ev: last, ddl, blocks, open, next, due: last.date, at: ddl ? ddl.start || "23:59" : last.end, late: passed(last, now) });
+  }
+  // tasks that were never put on the calendar
+  for (const k of state.tasks) {
+    if (k.status !== "open" || state.events.some(e => e.taskId === k.id)) continue;
+    const due = k.due ? k.due.slice(0, 10) : null, at = k.due ? k.due.slice(11, 16) || "23:59" : null;
+    list.push({ ev: { title: k.title, cat: k.cat, kind: "block", estimateH: k.estimateH }, blocks: [], open: [], due, at, late: !!due && passed({ date: due, start: at }, now), loose: true });
+  }
+  list.sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || (a.at || "").localeCompare(b.at || ""));
+  const wk = ymd(addDays(now, 6));
+  const other = state.events.filter(e => e.kind === "fixed" && e.cat !== "course" && !(e.repeat && e.repeat.weekly) && !e.done && e.date >= t && e.date <= wk).sort(order);
+  return { t, wk, list, other };
+}
+function todoRow(x, t) {
+  const e = x.ev, left = x.due ? Math.round((parse(x.due) - parse(t)) / 86400000) : null;
+  const when = left == null ? "沒期限" : left === 0 ? "今天" : left === 1 ? "明天" : fmtMD(x.due);
+  const sub = [el("span", {}, CAT[e.cat] || "未分類")];
+  if (x.late) sub.push(el("span", { class: "warn" }, left === 0 ? "剛過截止" : `過期 ${-left} 天`));
+  else if (left > 1) sub.push(el("span", {}, `剩 ${left} 天`));
+  if (x.open.some(b => (timerOn(b, b.date) || {}).runningSince)) sub.push(el("span", { class: "running" }, "計時中"));
+  const doneN = x.blocks.length - x.open.length;
+  if (x.blocks.length > 1 || doneN) sub.push(el("span", {}, `做完 ${doneN}/${x.blocks.length} 段`));
+  if (x.next) sub.push(el("span", {}, `排在 ${x.next.date === t ? "今天" : `${fmtMD(x.next.date)} 週${WD[parse(x.next.date).getDay()]}`} ${x.next.start || ""}${x.next.end ? "–" + x.next.end : ""}`));
+  else if (!x.late) sub.push(el("span", { class: "warn" }, x.open.length ? "排的時間過了，還沒做完" : x.blocks.length ? "時段都做完了，還沒勾完成" : `還沒排時間${e.estimateH ? `（估 ${e.estimateH} 小時）` : ""}`));
+  return el("li", {}, el("button", { class: "item todoitem", style: `--c:${CATVAR[e.cat] || "var(--muted)"}`, disabled: x.loose, onclick: () => openSheet(e, e.date) },
+    el("span", { class: "t" }, when, x.at ? el("small", {}, x.at) : null),
+    el("span", { class: "mark", "aria-hidden": "true" }, el("i")),
+    el("span", { class: "body" }, el("div", { class: "title" }, e.title || "(未命名)"), el("div", { class: "sub" }, sub))));
+}
+function renderTodo() {
+  const { t, wk, list, other } = todoData();
+  if (!state.ready) return [];
+  const late = list.filter(x => x.late), rest = list.filter(x => !x.late);
+  const sec = (name, rows, cls, hint) => rows.length ? el("section", { class: `todo glass${cls ? " " + cls : ""}` }, el("h2", {}, `${name}（${rows.length}）`, hint ? el("small", {}, hint) : null), el("ul", { class: "items" }, rows)) : null;
+  const row = x => todoRow(x, t);
+  const today = rest.filter(x => x.due === t).length;
+  const head = list.length
+    ? `還有 ${list.length} 件任務沒做完${late.length ? `，其中 ${late.length} 件已經過期` : ""}${today ? `，${today} 件今天截止` : ""}。`
+    : "任務都做完了 👏";
+  return [
+    el("section", { class: "rv glass" }, el("p", { class: "headline" }, head), list.length ? el("p", { class: "hint" }, "左邊是截止時間。點進去可以計時或勾完成。") : null),
+    sec("已經過期", late.map(row), "late"),
+    sec("7 天內截止", rest.filter(x => x.due && x.due <= wk).map(row)),
+    sec("之後", rest.filter(x => !x.due || x.due > wk).map(row)),
+    sec("7 天內的其他事", other.map(e => itemRow(e, e.date, true)), null, "行程和小事，不含上課"),
+  ].filter(Boolean);
 }
 
 // ---------- review (復盤) ----------
@@ -1629,6 +1703,7 @@ render();
     if (!snap.metadata.fromCache) { confirmed = true; clearTimeout(timer); status.hidden = true; }
     state.ready = true; render();
   }, onErr);
+  db.collection("tasks").onSnapshot(snap => { state.tasks = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.collection("projects").onSnapshot(snap => { state.projects = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.collection("timelogs").onSnapshot(snap => { state.logs = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, () => {});
   db.doc("settings/look").onSnapshot(snap => {
