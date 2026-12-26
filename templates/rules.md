@@ -91,6 +91,7 @@
   - 搶票：`start` 填**開賣時間**，`remindMin: 10`
   - 演唱會、工作班表：`remindMin: 30`
   - 其他個人、娛樂的定時事件：沒特別說就不填，預設 30
+  - 使用者說不要提醒：`remindMin: -1`
   - 課程不提醒
 - 文件 id 用看得懂的英數字，例如 `t-os-report-b2`、`c-oop-mon`
 - `start` / `end` 用 24 小時制 `HH:MM`；整天的事件兩者都填 null

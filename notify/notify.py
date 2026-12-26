@@ -191,6 +191,8 @@ def build_items(events, start=None):
                     f"🚨 {DDL_LEAD_H} 小時後截止（{s or '23:59'}）：{title}")
             elif kind == "fixed" and s and e.get("cat") != "course":
                 lead = int(e.get("remindMin") or FIXED_LEAD)
+                if lead < 0:  # remindMin 負數 = 不提醒
+                    continue
                 place = f"\n📍 {e['place']}" if e.get("place") else ""
                 add(f"{e['id']}:{d}:fixed", at(d, s) - timedelta(minutes=lead),
                     f"🔔 {lead} 分鐘後：{title}（{s}）{place}")

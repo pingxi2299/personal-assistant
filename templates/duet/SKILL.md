@@ -66,6 +66,7 @@ description: 使用者的私人助理日曆（Claude Artifact {{CALENDAR_URL}}�
 - 工作時段（`block`）：開始前 10 分鐘，「⏰ 10 分鐘後：標題（第 x/y 段，HH:MM–HH:MM）」
 - 截止（`deadline`）：前一天 20:00「📌 明天截止：標題 HH:MM」，當天截止前 3 小時「⏳ 3 小時後截止：標題」
 - 非課程的定時事件（`fixed`，`cat` 不是 `course`）：前 `remindMin` 分鐘（沒填就 30），搶票的 `start` 是開賣時間
+- `remindMin` 是負數（例如 -1）代表使用者說這件事不要提醒：不設提醒。使用者說「不要提醒」時就填 -1
 - 課程不提醒；已經 `done` 的不提醒；`repeat.skip` 裡的日子不提醒
 
 ## 資料格式
